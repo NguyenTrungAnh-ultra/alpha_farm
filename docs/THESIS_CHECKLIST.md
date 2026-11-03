@@ -6,13 +6,13 @@ Mỗi yêu cầu của [hướng dẫn LVTN 2026-27](THESIS_GUIDE.md) một dòn
 
 | Việc | Nhóm | Hạn | Trạng thái | Bằng chứng / ghi chú |
 |---|---|---|---|---|
-| Đủ 118 tín chỉ để làm LVTN | Điều kiện | — | ⏸️ | người dùng tự kiểm trên cổng đào tạo |
-| Buổi hướng dẫn online (GV Nguyễn Minh Quân) | Mốc khoa | 2026-09-27 | ⏸️ | |
-| Tên đề tài trên Google Sheet khớp từng chữ với form đã ký | Mốc khoa | 2026-10-09 | ⏸️ | tên trong proposal: "LLM-Guided, Dimension-Constrained Monte Carlo Tree Search for Formulaic Alpha Discovery in VN30F Index Futures"; so với tab "Đăng kí đề tài HK1 26-27" |
-| Email form xác nhận đề tài có chữ ký điện tử GVHD, cc GVHD | Mốc khoa | 2026-10-09 | ⏸️ | |
+| Đủ 118 tín chỉ để làm LVTN | Điều kiện | — | ✅ | người dùng tự kiểm trên cổng đào tạo; người dùng xác nhận 2026-11-03 |
+| Buổi hướng dẫn online (GV Nguyễn Minh Quân) | Mốc khoa | 2026-09-27 | ✅ | người dùng xác nhận 2026-11-03 |
+| Tên đề tài trên Google Sheet khớp từng chữ với form đã ký | Mốc khoa | 2026-10-09 | ✅ | tên trong proposal: "LLM-Guided, Dimension-Constrained Monte Carlo Tree Search for Formulaic Alpha Discovery in VN30F Index Futures"; so với tab "Đăng kí đề tài HK1 26-27"; người dùng xác nhận 2026-11-03 |
+| Email form xác nhận đề tài có chữ ký điện tử GVHD, cc GVHD | Mốc khoa | 2026-10-09 | ✅ | người dùng xác nhận 2026-11-03 |
 | Proposal có chữ ký điện tử SV và GVHD | Mốc khoa | 2026-10-09 | ✅ | `proposal/thesis_proposal/Thesis_Proposal_NguyeenXTrungAnh_MAMAIU22123.pdf` |
-| Gửi proposal qua ma@hcmiu.edu.vn, cc GVHD | Mốc khoa | 2026-10-09 | ⏸️ | |
-| BM duyệt proposal (không nhận góp ý sau 14/10 = được duyệt) | Mốc khoa | 2026-10-14 | ⏸️ | |
+| Gửi proposal qua ma@hcmiu.edu.vn, cc GVHD | Mốc khoa | 2026-10-09 | ✅ | người dùng xác nhận 2026-11-03 |
+| BM duyệt proposal (không nhận góp ý sau 14/10 = được duyệt) | Mốc khoa | 2026-10-14 | ✅ | người dùng xác nhận 2026-11-03 |
 | Thực hiện luận văn (14 tuần) | Mốc khoa | 2026-10-14 → 2027-01-20 | 🔧 | bản nháp đủ chương 2026-11-03 |
 | Nộp file thesis có chữ ký điện tử SV và GVHD qua ma@hcmiu.edu.vn | Mốc khoa | 2027-01-20 | chưa | |
 | Nộp bản giấy | Mốc khoa | 2027-01-21 | chưa | hướng dẫn ghi "trước 22/01/2027" |
