@@ -10,7 +10,7 @@ Alpha Farm discovers directional signals (long/short/flat) for VN30F1M futures: 
 ## Environment
 - Use `.venv` (Python 3.12, `uv`), synced to `requirements.txt` compiled from `requirements.in`: add deps to `.in`, recompile, `uv pip sync`; never ad-hoc `uv pip install`. `venv/` is empty.
 - System Python 3.14 has no `hmmlearn` wheel: `tests/test_hmm_validation.py` skips silently and `HMMValidation` cannot be imported there.
-- Only LLM provider: local Ollama (`Modelfile`, qwen3.5). No cloud LLM clients or credential files.
+- Main LLM: local Ollama (`Modelfile`, qwen3.5). The supplementary walk-forward uses OpenAI `gpt-4.1-2025-04-14` through `llm_clients/OpenAIClient.py`; its key lives only in `.env` (gitignored). No other cloud LLM clients or credential files.
 
 ## Commands
 ```bash

@@ -78,6 +78,17 @@ Phương pháp: [design/WALK_FORWARD](design/WALK_FORWARD.md). Tệp: `results/w
 - Vòng phản hồi lần thật: 2/35 rơi về (`context_length`), 17/35 cần thử lại. Lỗi chấm 10.6 % (MCTS không LLM 8.2 %).
 - **DSR (phụ, tuỳ chọn; [cách tính](design/WALK_FORWARD.md#dsr-phụ-tuỳ-chọn)):** N = 18 chuỗi thật, SR0 = 0.89 (năm). Không chuỗi nào có DSR ≥ 0.95. Cao nhất: LLM không tìm 0.65 (PSR so 0 là 0.98), MCTS không LLM seed 4 0.58, tìm ngẫu nhiên seed 3 0.54; LLM + MCTS seed 1 0.35. Lợi suất ngày đuôi dày (độ nhọn 6.8–41). Tệp `results/walkforward/dsr.csv`.
 
+## Soát lại sau review Codex (2026-12-12)
+
+Nguồn: [log/2026-12_CODEX_REVIEW.md](log/2026-12_CODEX_REVIEW.md). Dòng có "Claude kiểm" đã tính lại trên `runs.csv` / `checkpoints.csv` ngày 2026-12-13; dòng "Codex, chưa kiểm" chỉ là số của Codex.
+
+- **Lượt chấm và lỗi chấm, lần thật** (Claude kiểm): trung bình lượt chấm mỗi lượt LLM + MCTS 90.010, MCTS không LLM 84.570, tìm ngẫu nhiên 60.734 (cùng 100.000 vòng / mẫu); tỉ lệ chấm lỗi 10.6 % / 8.2 % / 16.1 %. LLM không tìm: 844 lượt chấm mỗi cửa sổ (không phải ≈ 2.500).
+- **A2 ở IC 0.1** (Claude kiểm): p Fisher một phía 0.016 là danh nghĩa; Holm trên 4 A ở IC 0.1 cho 0.065 (A1 0.24 → 0.71, A3 / A4 1.0).
+- **Tìm nhầm ở IC 0** (Claude kiểm): 0 ở mốc 100.000; ở mốc 10.000 LLM + MCTS có 2 lượt (A2 seed 1, \|ρ\| 0.79; A1 seed 7, 0.84).
+- **Lệch nhịp của bài cài tín hiệu** (Claude kiểm code): s_t cài vào lợi suất t → t+1, lệnh khớp ở close t+1 nên chiến lược ăn lợi suất t+1 → t+2. IC trung bình ở nhịp giao dịch được (IC đích 0.1): A1–A4 0.063 / 0.089 / 0.055 / 0.031 (Codex, chưa kiểm).
+- **Ngày đáo hạn**: engine lấy thứ Năm thứ ba có trong dữ liệu (Claude kiểm code), lệch lịch sở 4 lần trong đoạn đánh giá; giữ nguyên danh mục đã chọn, Sharpe seed 1 0.680 → 0.675, p placebo 0.15 → 0.20 (Codex, chưa kiểm).
+- **Khoảng tin cậy MCTS không LLM trừ tìm ngẫu nhiên** (Codex, chưa kiểm): −0.06 [−0.90, 0.77]; mọi CI vẫn chứa 0 với khối trung bình 1 / 5 / 20 / 40 ngày.
+
 ## Placebo walk-forward (hệ thống có phản hồi, bộ RQ1)
 
 Phương pháp: [design/WALK_FORWARD](design/WALK_FORWARD.md#placebo). Tệp: `results/walkforward/llm_mcts/` (`runs.csv` 133 dòng, `returns.csv`, `summary.csv`), log `results/logs/placebo_llm_mcts_rerun.log`. Chạy 2026-11-01 21:56 → 2026-11-02 14:11 sau khi sửa vòng phản hồi (`6719dc9`); bản hỏng trước đó ở `results/walkforward/llm_mcts_broken_20261101/`.

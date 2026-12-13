@@ -50,6 +50,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from core_engine.BacktestEngine import AlphaBacktestEngine, load_data
+from llm_clients.OpenAIClient import DEFAULT_MAX_USD, OPENAI_MODEL_KEY, OpenAIRunError
 from strategy_workflows.Baselines import (
     POSITION_SCALE, TSMOM_LOOKBACK_SESSIONS, bars_per_session, buy_hold_positions, tsmom_lookbacks, tsmom_positions,
 )
@@ -416,12 +417,15 @@ def build_tasks(mode: str, windows: Sequence[Segments], seeds: Sequence[int], bl
         combos = [(k, w, PLACEBO_MCTS_SEED) for k in range(1, placebo_sets + 1) for w in numbers]
     for k, w, seed in combos:
         segments = windows[w - 1]
-        tasks.append({
+        task = {
             'mode': mode, 'placebo_set': k, 'window': w, 'seed': seed, 'segments': segments,
             'data_seed': placebo_seed(k, w) if mode == 'placebo' else 0,
             'iterations': iterations, 'blueprints': blueprints, 'system': system, 'plan': plan or wf_plan(),
             'llm': llm, 'formulas': formulas, 'frame': frame.loc[segments.search_start:segments.eval_end],
-        })
+        }
+        if llm and llm.get('model_key') == OPENAI_MODEL_KEY:
+            task['llm'] = {**llm, 'run_label': run_key_text(task)}
+        tasks.append(task)
     return tasks
 
 
@@ -449,6 +453,10 @@ def execute(tasks: List[Dict], out_dir: str, workers: int,
             task = futures[future]
             try:
                 finish(task, future.result())
+            except OpenAIRunError:
+                for queued in futures:
+                    queued.cancel()
+                raise
             except Exception as exc:
                 print(f"[walkforward] {task['mode']} set={task['placebo_set']} window={task['window']} "
                       f"seed={task['seed']} failed: {exc}")
@@ -631,11 +639,14 @@ def plan_from_args(args) -> BudgetPlan:
 
 
 def llm_from_args(args) -> Optional[dict]:
-    """Start (or reach) the Ollama model once in the parent; workers attach to it. None for systems without LLM."""
+    """Prepare the feedback client once in the parent. Workers attach from the spec."""
     if args.system != 'llm_mcts':
         return None
     from strategy_workflows.BlueprintGeneration import create_chat
-    return llm_spec(create_chat(args.model), args.model)
+    options = {}
+    if args.model == OPENAI_MODEL_KEY:
+        options = {'log_dir': os.path.join(out_dir_of(args), 'openai_calls'), 'max_usd': args.max_usd}
+    return llm_spec(create_chat(args.model, **options), args.model)
 
 
 def step_placebo(args) -> None:
@@ -689,9 +700,21 @@ def step_real(args) -> None:
     if problems:
         raise SystemExit("[walkforward] The current configuration differs from frozen.json:\n  "
                          + '\n  '.join(problems))
+    windows = args.windows
+    if windows is not None:
+        if any(not 1 <= w <= len(WINDOWS) for w in windows):
+            raise SystemExit(f"[walkforward] --windows must be in 1-{len(WINDOWS)}.")
+        windows = sorted(set(windows))
+    seeds = args.seeds
+    if args.only_seeds is not None:
+        eligible = seeds_for(args.system, seeds)
+        if not set(args.only_seeds).issubset(eligible):
+            raise SystemExit(f"[walkforward] --only-seeds must be a subset of the frozen seeds {eligible}.")
+        seeds = [seed for seed in eligible if seed in args.only_seeds]
     blueprints = load_blueprints(args.blueprints)[:args.n_blueprints]
-    tasks = build_tasks('real', WINDOWS, args.seeds, blueprints, args.iterations, frame, system=args.system,
-                        plan=plan_from_args(args), llm=llm_from_args(args), formulas=formulas_for(args, frozen))
+    tasks = build_tasks('real', WINDOWS, seeds, blueprints, args.iterations, frame, window_numbers=windows,
+                        system=args.system, plan=plan_from_args(args), llm=llm_from_args(args),
+                        formulas=formulas_for(args, frozen))
     execute(tasks, out_dir_of(args), worker_count(args))
 
 
@@ -792,8 +815,10 @@ def add_walkforward_parser(subparsers) -> None:
             p.add_argument('--phase-a', type=int, default=BudgetPlan().phase_a,
                            help='Share of the budget for the frozen blueprints before the feedback round (llm_mcts)')
             p.add_argument('--chunk', type=int, default=BudgetPlan().chunk, help='Iterations per blueprint per pass')
-            p.add_argument('--model', default='ollama-local', choices=['ollama-local', 'ollama-9b'],
+            p.add_argument('--model', default='ollama-local', choices=['ollama-local', 'ollama-9b', OPENAI_MODEL_KEY],
                            help='LLM of the feedback round (llm_mcts)')
+            p.add_argument('--max-usd', type=float, default=DEFAULT_MAX_USD,
+                           help='Shared call-log spend limit for openai-gpt-4.1 (default: $2.50)')
             p.add_argument('--workers', type=int, default=0, help='Worker processes (default: cpu_count - 2)')
 
     p = steps.add_parser('placebo', help='Run on permuted-return copies of the data')
@@ -808,6 +833,8 @@ def add_walkforward_parser(subparsers) -> None:
     p = steps.add_parser('real', help='Run on real data; needs a matching frozen.json')
     common(p)
     p.add_argument('--seeds', type=int, nargs='+', default=DEFAULT_SEEDS)
+    p.add_argument('--windows', type=int, nargs='+', default=None, help='Pilot window numbers (default: all)')
+    p.add_argument('--only-seeds', type=int, nargs='+', default=None, help='Pilot subset of the frozen seeds')
 
     p = steps.add_parser('summary', help='Sharpe of the concatenated evaluation returns and the placebo p-value')
     common(p, run_options=False)

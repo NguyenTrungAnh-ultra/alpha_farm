@@ -246,6 +246,43 @@ def test_real_step_refuses_a_changed_tsmom_grid(tmp_path, monkeypatch):
         wf.step_real(parser.parse_args(['walkforward', 'real', '--system', 'tsmom'] + base))
 
 
+def test_openai_pilot_filters_tasks_after_freeze_verification_and_full_run_resumes(tmp_path, monkeypatch):
+    parser, base, formulas, root = freeze_env(tmp_path, monkeypatch)
+    monkeypatch.setattr(wf, 'WINDOWS', [SMALL, SMALL])
+    base += ['--model', 'openai-gpt-4.1', '--formulas', str(formulas), '--config', 'supplement', '--workers', '1']
+    wf.step_freeze(parser.parse_args(['walkforward', 'freeze'] + base))
+    frozen_path = root / 'frozen.json'
+    frozen_text = frozen_path.read_text(encoding='utf-8')
+    frozen = json.loads(frozen_text)
+    assert frozen['llm_model'] == 'openai-gpt-4.1' and frozen['seeds'] == wf.DEFAULT_SEEDS
+
+    completed = []
+    execute = wf.execute
+
+    def runner(task):
+        spec = task['llm']
+        assert spec['run_label'] == wf.run_key_text(task)
+        assert spec['log_dir'] == str(root / 'supplement' / 'openai_calls')
+        completed.append((task['window'], task['seed'], spec['max_usd']))
+        return fake_runner(task)
+
+    monkeypatch.setattr(wf, 'execute', lambda tasks, out, workers: execute(tasks, out, workers, runner))
+    wf.step_real(parser.parse_args(['walkforward', 'real', '--windows', '2', '--only-seeds', '3',
+                                    '--max-usd', '1.25'] + base))
+    assert completed == [(2, 3, 1.25)]
+    wf.step_real(parser.parse_args(['walkforward', 'real'] + base))
+    assert completed[1:] == [(w, s, 2.50) for w in (1, 2) for s in wf.DEFAULT_SEEDS if (w, s) != (2, 3)]
+    assert frozen_path.read_text(encoding='utf-8') == frozen_text
+
+    real = ['walkforward', 'real'] + base
+    with pytest.raises(SystemExit, match='differs from frozen.json'):
+        wf.step_real(parser.parse_args(real + ['--seeds', '3', '--windows', '0']))
+    with pytest.raises(SystemExit, match='--windows'):
+        wf.step_real(parser.parse_args(real + ['--windows', '0']))
+    with pytest.raises(SystemExit, match='--only-seeds'):
+        wf.step_real(parser.parse_args(real + ['--only-seeds', '6']))
+
+
 def test_summary_sharpe_matches_hand_computation_and_p_value_counts_ties():
     days = pd.date_range('2024-01-01', periods=4).strftime('%Y-%m-%d')
 

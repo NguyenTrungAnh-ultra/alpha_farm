@@ -30,6 +30,7 @@ if PROJECT_ROOT not in sys.path:
 
 import requests
 
+from llm_clients.OpenAIClient import OPENAI_MODEL_KEY, OpenAIChatClient, OpenAIRunError
 from llm_clients.OllamaClient import SAMPLING_OPTION_NAMES, OllamaReplyError, extract_json
 from strategy_workflows.MCTSDimensions import DATA_FIELD_DIMENSIONS
 from strategy_workflows.SemanticCompiler import ASTNode, SemanticCompiler, count_slots
@@ -235,7 +236,9 @@ def ollama_model_name(model: str) -> str:
     return "qwen3.5:9b" if model == "ollama-9b" else "qwen3.5:4b"
 
 
-def create_chat(model: str):
+def create_chat(model: str, **openai_options):
+    if model == OPENAI_MODEL_KEY:
+        return OpenAIChatClient(**openai_options)
     from llm_clients.OllamaClient import OllamaChatClient
     return OllamaChatClient(model=ollama_model_name(model), verbose=True)
 
@@ -395,7 +398,7 @@ class LLMAsker:
             if 'seed' in call_options:
                 call_options['seed'] += self.requests
             self.requests += 1
-            extra = {'schema': 'json'} if self.model == 'ollama-local' else {}
+            extra = {'schema': 'json'} if self.model in ('ollama-local', OPENAI_MODEL_KEY) else {}
             extra['options'] = call_options
             started = time.time()
             try:
@@ -475,6 +478,8 @@ def generate_batch(
             stats.error = 'no_json'
         elif not ideas:
             stats.error = 'no_ideas'
+    except OpenAIRunError:
+        raise
     except Exception as exc:
         stats.error = chat_error_kind(exc)
         log(f"[blueprints] chat error: {stats.error}: {exc}")
@@ -504,6 +509,8 @@ def generate_batch(
             elif not corrected:
                 stats.correction_error = 'no_ideas'
             corrected = corrected or []
+        except OpenAIRunError:
+            raise
         except Exception as exc:
             stats.correction_error = chat_error_kind(exc)
             log(f"[blueprints] chat error during correction: {stats.correction_error}: {exc}")

@@ -24,6 +24,7 @@ from typing import Callable, Dict, List, Optional, Sequence
 
 import pandas as pd
 
+from llm_clients.OpenAIClient import OPENAI_MODEL_KEY, OpenAIChatClient
 from strategy_workflows.BlueprintGeneration import BATCH_REQUEST_TIMEOUT_S, log
 from strategy_workflows.MCTSEngine import FIELD_EXPRESSIONS, MCTSEngine, SearchSession
 from strategy_workflows.PlantedSignal import TOP_K, Segments, distinct_expressions, parse_expression
@@ -67,7 +68,7 @@ def split_evenly(total: int, parts: int) -> List[int]:
 
 
 def llm_seed(run_key: str) -> int:
-    """Ollama seed derived from a run key, in [0, 2**31): the same run asks the LLM the same questions."""
+    """LLM seed derived from a run key, in [0, 2**31): the same run uses the same sequence of seeds."""
     return int.from_bytes(hashlib.sha256(run_key.encode('utf-8')).digest()[:4], 'big') & 0x7FFFFFFF
 
 
@@ -75,12 +76,18 @@ def llm_seed(run_key: str) -> int:
 
 
 def llm_spec(chat, model_key: str = 'ollama-local') -> dict:
-    """What a worker process needs to talk to the same Ollama model as `chat` (picklable)."""
-    return {'model_key': model_key, 'name': chat.model, 'host': chat.host}
+    """Picklable settings for the worker to use the same model as `chat`."""
+    spec = {'model_key': model_key, 'name': chat.model, 'host': chat.host}
+    if model_key == OPENAI_MODEL_KEY:
+        spec.update(log_dir=str(chat.log_dir), max_usd=chat.max_usd, run_label=chat.run_label)
+    return spec
 
 
 def create_worker_chat(spec: dict):
-    """A client for the already running server and model of `spec`; nothing is started or created."""
+    """Attach to the model in `spec` without repeating setup in each worker."""
+    if spec.get('model_key') == OPENAI_MODEL_KEY:
+        return OpenAIChatClient.attach(spec['log_dir'], max_usd=spec['max_usd'], run_label=spec.get('run_label'),
+                                       request_timeout=BATCH_REQUEST_TIMEOUT_S)
     from llm_clients.OllamaClient import OllamaChatClient
     return OllamaChatClient.attach(spec['name'], spec['host'], request_timeout=BATCH_REQUEST_TIMEOUT_S)
 

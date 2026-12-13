@@ -129,7 +129,7 @@
 	\large\textbf{ABSTRACT}\\
 	\end{center}
 	\vskip2mm
-Automated alpha-mining systems are usually judged by the strategies they produce, yet the best of many tried formulas looks good even when a market contains no exploitable structure. This thesis evaluates the discovery \emph{procedure} of an LLM-guided Monte Carlo Tree Search (MCTS) system for VN30F1M index futures, in which a small local language model proposes formula skeletons, revises them once after seeing training results, and MCTS completes them inside a dimension-typed grammar. The configuration was frozen before the real data were used. A walk-forward run over seven windows yields 877 out-of-sample days (July 2022 to December 2025); the system is compared with MCTS without the LLM, random search, the LLM without search, buy-and-hold and time-series momentum, with 19 placebo runs on permuted returns and a planted-signal benchmark as controls. The full system reached an out-of-sample Sharpe ratio of 0.68, matched or exceeded by 2 of 19 placebo runs ($p = 0.15$); its five-seed mean (0.44) was indistinguishable from MCTS without the LLM (0.40) and random search (0.46). On planted signals the LLM did not raise the recovery rate (Holm-adjusted $p \ge 0.94$), and only one of four planted formulas was detected, at an information coefficient of 0.1. The result is negative: no evidence that the system discovers more than chance on VN30F1M, nor that LLM guidance improves the search. The contribution is the evaluation protocol that makes such a statement possible for a single instrument.
+Alpha-mining systems are usually judged by their best strategies, which look good even in a market with no exploitable structure. This thesis evaluates the discovery \emph{procedure} of an LLM-guided Monte Carlo Tree Search (MCTS) system for VN30F1M index futures, in which a small local language model proposes formula skeletons, revises them once after seeing training results, and MCTS completes them inside a dimension-typed grammar. The configuration was frozen before the real data were used. A walk-forward run over seven windows yields 877 out-of-sample days (July 2022 to December 2025); the system is compared with MCTS without the LLM, random search, the LLM without search, buy-and-hold and time-series momentum, with 19 placebo runs on permuted returns and a planted-signal benchmark as controls. The full system reached an out-of-sample Sharpe ratio of 0.68, matched or exceeded by 2 of 19 placebo runs ($p = 0.15$); its five-seed mean (0.44) was indistinguishable from MCTS without the LLM (0.40) and random search (0.46). On planted signals the LLM produced no detectable change in the recovery rate (Holm-adjusted $p \ge 0.94$), and only one of four planted formulas was nominally detected, at an information coefficient of 0.1. The result is negative: no evidence that the system discovers more than chance on VN30F1M, and no detectable effect of LLM guidance on the search, though Sharpe differences of about 0.6 either way cannot be excluded. The contribution is the evaluation protocol that makes such a statement possible for a single instrument.
 \vskip10mm
 \textbf{Keywords:} Formulaic alpha, Monte Carlo Tree Search, large language models, data snooping, walk-forward evaluation, permutation test, planted signal, VN30F.
 
@@ -303,7 +303,7 @@ Margin call & position flattened, equity frozen \\
 \end{tabular}
 \end{table}
 
-The backtest receives a series of target positions. The number of contracts is fixed from the initial capital and the first price, so that returns are comparable across strategies, and a daily return is the change in end-of-day equity divided by the initial capital. All annualisation goes through one function: the Sharpe ratio is the mean over the standard deviation of daily returns, multiplied by $\sqrt{252}$.
+The backtest receives a series of target positions. The number of contracts is fixed from the initial capital and the first price, so that returns are comparable across strategies, and a daily return is the change in end-of-day equity divided by the initial capital. Annualisation follows one rule: the Sharpe ratio is the mean over the standard deviation of daily returns, multiplied by $\sqrt{252}$.
 
 \section{The Discovery System}
 \label{sec:system}
@@ -388,7 +388,7 @@ After the search, at most 100 distinct formulas with the best training rewards (
 \section{Configurations Compared}
 \label{sec:configs}
 
-All search configurations receive 100,000 evaluations per window and use the same selection and combination step (Table~\ref{tab:configs}).
+All search configurations receive a budget of 100,000 iterations (random search: 100,000 samples) per window and use the same selection and combination step (Table~\ref{tab:configs}). Repeated formulas and failed evaluations count against this budget, so the number of distinct evaluations differs: in the real run it averaged 90,010 for LLM + MCTS, 84,570 for MCTS only and 60,734 for random search.
 
 \begin{table}[H]
 \centering
@@ -403,7 +403,7 @@ All search configurations receive 100,000 evaluations per window and use the sam
 LLM + MCTS & Full system with one feedback round (Section~\ref{sec:feedback}) & 1--5 \\
 MCTS only & MCTS from a single open slot under each template (NORMALIZED, RATIO, BOOLEAN), budget split equally; no LLM & 1--5 \\
 Random search & 100,000 dimension-valid formulas sampled by size, ramped half-and-half over depths 1--4 \cite{koza1992}; windows and template parameters drawn uniformly; duplicates removed & 1--5 \\
-LLM only & The LLM writes 100 complete formulas once (no slots, no data), frozen; each window scores all of them on the template-parameter grid (about 2,500 evaluations) & 1 \\
+LLM only & The LLM writes 100 complete formulas once (no slots, no data), frozen; each window scores all of them on the template-parameter grid (844 evaluations) & 1 \\
 Buy-and-hold & Always long, same position size, fees and margin & 1 \\
 TSMOM & Sign of the past return over $L$ bars \cite{moskowitz2012}, $L \in \{$1 session, 1 week, 1 month$\}$ chosen by validation Sharpe & 1 \\
 \bottomrule
@@ -429,7 +429,7 @@ The data allow only coarse comparisons. The standard error of an annualised Shar
 \section{Placebo Test (RQ2, Negative Control)}
 \label{sec:placebo}
 
-To learn what the procedure finds when there is nothing to find, the full walk-forward run of LLM + MCTS is repeated on $K = 19$ placebo datasets. In each placebo set and each window, bar returns are permuted separately within the training, validation and evaluation segments, each bar carrying its own volume and intrabar shape, and prices are rebuilt from the permuted returns; the permutation seed is a fixed function of the set and the window. Permutation destroys any dependence of the next return on the past while keeping the marginal distribution of returns, so every placebo set is a market in which, by construction, no formula has an edge. Because each placebo run repeats the entire procedure, including the LLM feedback round, the selection on validation and the combination of five formulas, the placebo distribution contains all the selection bias of the real run \cite{masters2020}.
+To learn what the procedure finds when there is nothing to find, the full walk-forward run of LLM + MCTS is repeated on $K = 19$ placebo datasets. In each placebo set and each window, bar returns are permuted separately within the training, validation and evaluation segments, each bar carrying its own volume and intrabar shape, and prices are rebuilt from the permuted returns; the permutation seed is a fixed function of the set and the window. Permutation destroys any dependence of the next return on the past while keeping the marginal distribution of returns, so in a placebo set no formula can predict returns. Because each placebo run repeats the entire procedure, including the LLM feedback round, the selection on validation and the combination of five formulas, the placebo distribution reflects the selection bias of these steps under this bar-shuffle null \cite{masters2020}. The null is specific: shuffling also removes volatility clustering and volume persistence, and each window of a placebo set receives its own shuffled history, whereas the real windows share one history. The placebo test is therefore a negative control for this null, not a model of every market without an edge.
 
 The p-value compares the real run with MCTS seed 1, the seed used by every placebo set:
 \begin{equation}
@@ -445,14 +445,14 @@ A known formula $A$ is planted in placebo returns with a controlled strength. St
 \begin{equation}
 r_{t+1} = \varepsilon_{t+1} + \beta\, \sigma_\varepsilon\, s_t, \qquad s_t = \mathrm{ts\_zscore}(A, 10)_t,
 \end{equation}
-where $s_t$ is computed on the prices rebuilt up to bar $t$. One $\beta \ge 0$ per strength is found by bisection so that the mean Spearman IC between $s_t$ and $r_{t+1}$ over 20 calibration permutations equals the target IC of 0, 0.05 or 0.1. IC 0 is a pure placebo and measures false discoveries.
+where $s_t$ is computed on the prices rebuilt up to bar $t$. One $\beta \ge 0$ per strength is found by bisection so that the mean Spearman IC between $s_t$ and $r_{t+1}$ over 20 calibration permutations equals the target IC of 0, 0.05 or 0.1. IC 0 is a pure placebo and measures false discoveries. A signal computed at bar $t$ is executed at the close of bar $t+1$ (Section~\ref{sec:data}), so a strategy that trades $s_t$ earns $r_{t+2}$, not the return $r_{t+1}$ in which the signal is planted. The target IC is therefore an IC at the next bar, and the benchmark measures whether the procedure recovers the formula, not how much the formula would earn.
 
 Four formulas were fixed before the blueprint set was generated, so that the choice could not follow the blueprints:
 \begin{itemize}
   \item A1 \code{ts\_corr(close, volume, 10)} and A2 \code{ts\_mean(close - open, 10)}: two classical signals (price--volume correlation and intraday momentum);
   \item A3 \code{ts\_argmin(volume, 10)} and A4 \code{ts\_argmax(ts\_zscore(volume, 10), 5)}: two unusual signals drawn at random from the grammar with one and two operators.
 \end{itemize}
-Every $A$ had to be stationary (ADF $p < 10^{-12}$) and rare: fewer than 1\% of 10,000 random formulas may have $|\rho_S| \ge 0.7$ with it (the observed shares were 0.21\%, 0.17\%, 0.30\% and 0.36\%), so that a near recovery cannot happen by accident. A mean-reverting price signal, the first candidate for A1, failed this rule: 6.9\% of random formulas resemble it.
+Every $A$ had to be stationary (ADF $p < 10^{-12}$) and rare: fewer than 1\% of 10,000 random formulas may have $|\rho_S| \ge 0.7$ with it (the observed shares were 0.21\%, 0.17\%, 0.30\% and 0.36\%), so that a near recovery by accident is rare. A mean-reverting price signal, the first candidate for A1, failed this rule: 6.9\% of random formulas resemble it.
 
 For each configuration (LLM + MCTS, MCTS only, random search), each $A$ and each IC, 10 seeds are run with a budget of 100,000 evaluations, on the segments training 13/08/2018--31/12/2019, validation to 30/06/2020 and evaluation to 31/12/2020; 2025 data are never used in this benchmark. The leaderboard is recorded at 10,000, 25,000, 50,000, 75,000 and 100,000 evaluations, and at each checkpoint the top five are selected on validation as in the real run. A run \emph{recovers $A$ nearly} if one of its top five formulas has $|\rho_S| \ge 0.7$ with $A$ on the search period. In total $3 \times 4 \times 2 \times 10$ runs at IC 0.05 and 0.1 plus $3 \times 10$ at IC 0 give 270 runs; the IC 0 runs are shared by the four $A$, which makes 360 configuration--$A$--IC--seed cells.
 
@@ -517,7 +517,7 @@ Table~\ref{tab:primary} gives the four primary comparisons. None is significant:
 
 \subsection{Recovery by Signal}
 
-Table~\ref{tab:recovery} breaks the 100,000-evaluation results down by $A$ and IC, and Figures~\ref{fig:planted-ic} and \ref{fig:planted-budget} show them graphically. No configuration ever recovered a signal at IC 0, so the near-recovery criterion produced no false discoveries. At IC 0.1, LLM + MCTS recovered A2 in 5 of 10 runs, against 1 for MCTS only and 0 for random search; for the other three signals, random search recovered as often as or more often than the two MCTS configurations.
+Table~\ref{tab:recovery} breaks the 100,000-evaluation results down by $A$ and IC, and Figures~\ref{fig:planted-ic} and \ref{fig:planted-budget} show them graphically. At 100,000 evaluations no configuration recovered a signal at IC 0. Earlier checkpoints were not free of false discoveries: at 10,000 evaluations LLM + MCTS held a near recovery in two IC 0 runs (A2 seed 1 and A1 seed 7), both gone by the end of the search. At IC 0.1, LLM + MCTS recovered A2 in 5 of 10 runs, against 1 for MCTS only and 0 for random search; for the other three signals, random search recovered as often as or more often than the two MCTS configurations.
 
 \begin{table}[H]
 \centering
@@ -577,7 +577,7 @@ At 0.9 random search recovers the classical signals most often; the A2 result of
 
 \subsection{RQ2: Detection Threshold}
 
-Only A2 has a detection threshold within the levels run: at IC 0.1, LLM + MCTS recovered it in 5 of 10 runs against 0 of 10 at IC 0 (one-sided Fisher $p = 0.016$). A1, A3 and A4 were not detected at any level. Since one signal passed at IC 0.1, the pre-registered extension to IC 0.2 was not triggered. An IC of 0.1 on 60-minute bars is a strong signal; for comparison, the best formulas reported in cross-sectional studies have ICs of about 0.05 \cite{shi2026}.
+Only A2 has a detection threshold within the levels run: at IC 0.1, LLM + MCTS recovered it in 5 of 10 runs against 0 of 10 at IC 0 (one-sided Fisher $p = 0.016$). This p-value is nominal: adjusted by Holm over the four signals at IC 0.1 it becomes 0.065, so the detection of A2 is suggestive rather than established. A1, A3 and A4 were not detected at any level. Since one signal passed at IC 0.1, the pre-registered extension to IC 0.2 was not triggered. An IC of 0.1 on 60-minute bars is a strong signal; for comparison, the best formulas reported in cross-sectional studies have ICs of about 0.05 \cite{shi2026}.
 
 \subsection{Reachability of the Planted Signals}
 
@@ -703,13 +703,13 @@ The model may have read texts about the Vietnamese market in 2020--2025, the per
 
 \section{Answers to the Research Questions}
 
-\textbf{RQ1 (role of the LLM).} On planted signals, the LLM did not raise the recovery rate of MCTS: none of the four primary tests is significant (Holm-adjusted $p \ge 0.94$). Its only advantage, on A2, depends on the recovery threshold and disappears at 0.8. In the real walk-forward run, LLM + MCTS, MCTS without the LLM and random sampling of the same grammar reach the same out-of-sample performance. Within the power of these experiments, the 4-billion-parameter LLM neither helps nor blocks the search, and MCTS itself does no better than random sampling under the same budget. What the blueprints do change is diversity: they keep the leaderboard spread over many structures where MCTS alone narrows onto a few.
+\textbf{RQ1 (role of the LLM).} On planted signals, the LLM did not raise the recovery rate of MCTS: none of the four primary tests is significant (Holm-adjusted $p \ge 0.94$). Its only advantage, on A2, depends on the recovery threshold and disappears at 0.8. In the real walk-forward run, LLM + MCTS, MCTS without the LLM and random sampling of the same grammar show no detectable difference in out-of-sample performance, but the 95\% intervals of the Sharpe differences span about $\pm 0.6$, so sizeable effects in either direction remain possible. Within the power of these experiments, the 4-billion-parameter LLM has no detectable effect on the search, and MCTS itself shows no detectable advantage over random sampling under the same budget. What the blueprints do change is diversity: they keep the leaderboard spread over many structures where MCTS alone narrows onto a few.
 
-\textbf{RQ2 (evidence of discovery).} The full system's out-of-sample Sharpe ratio of 0.68 is matched or exceeded by 2 of 19 placebo runs ($p = 0.15$). The procedure detects a planted signal of IC 0.1 in one case out of four and none at IC 0.05. There is therefore no evidence that the system discovers more than chance on VN30F1M, and the planted-signal benchmark shows that a negative answer is informative only about signals of roughly IC 0.1 or stronger, of the kind the procedure can detect.
+\textbf{RQ2 (evidence of discovery).} The full system's out-of-sample Sharpe ratio of 0.68 is matched or exceeded by 2 of 19 placebo runs ($p = 0.15$). The procedure nominally detects a planted signal of IC 0.1 in one case out of four and none at IC 0.05. There is therefore no evidence that the system discovers more than chance on VN30F1M, and the planted-signal benchmark shows that a negative answer is informative only about signals of roughly IC 0.1 or stronger, of the kind the procedure can detect.
 
 \section{Interpretation}
 
-Three readings of the negative result are possible. The market may contain no edge expressible in the grammar after costs; the procedure may be too weak to find an edge that exists; or the data may be too short to show it. The protocol separates these only partly. The placebo test shows that the selection bias of the procedure is large: the best of 19 runs on permuted data reaches a Sharpe ratio of 1.04, so any real result below that is uninformative regardless of how good it looks. The planted-signal test shows that the procedure is not blind, since it finds A2 at IC 0.1, but also that it is far from reliable: three planted signals of the same strength were missed. And the walk-forward period can confirm only Sharpe ratios above about one. A modest real edge, say a Sharpe ratio of 0.5, would be invisible to all three.
+Three readings of the negative result are possible. The market may contain no edge expressible in the grammar after costs; the procedure may be too weak to find an edge that exists; or the data may be too short to show it. The protocol separates these only partly. The placebo test shows that the selection bias of the procedure is large: the best of 19 runs on permuted data reaches a Sharpe ratio of 1.04, so any real result below that is uninformative regardless of how good it looks. The planted-signal test gives some sign that the procedure is not blind, since it finds A2 at IC 0.1 (a nominal result), but also shows that it is far from reliable: three planted signals of the same strength were missed. And the walk-forward period can confirm only Sharpe ratios above about one. A modest real edge, say a Sharpe ratio of 0.5, would be invisible to all three.
 
 The LLM-only configuration reached the highest Sharpe ratio. Because the LLM never saw data, this cannot be selection on the evaluation period; but the formula set was generated once, there are no placebo runs to calibrate it, its result rests on two windows, and its difference from the other configurations is not significant. It suggests a hypothesis for future work, that simple formulas written from general knowledge are a competitive baseline, rather than a finding.
 
@@ -722,8 +722,11 @@ The results agree with those of Shi et al. \cite{shi2026}, whose direct LLM form
   \item \textbf{Statistical power.} 877 out-of-sample days detect only Sharpe differences of about one; ten seeds per planted cell detect only large differences in recovery rates (of the order of 6 of 10 against 1 of 10).
   \item \textbf{One small LLM.} Larger models may behave differently; LLM capability in return prediction grows with model size \cite{lopezlira2023}.
   \item \textbf{Single placebo seed.} Each placebo set was run with one MCTS seed; running five seeds per set would have cost about 64 additional hours.
-  \item \textbf{Failed evaluations.} About 7--11\% of evaluations fail on constant-only expressions in every configuration. The rate is similar across configurations, and correcting it would have required rerunning every result.
-  \item \textbf{Trade counts.} The real LLM + MCTS run traded far more often (median 509 trades per window) than its placebo runs (48). The difference is not explained; it does not change the p-value, which compares returns after costs, but it suggests that the formulas selected on real data react to features, such as volume patterns, that permutation removes.
+  \item \textbf{Failed evaluations.} Evaluations fail mostly on constant-only expressions: 10.6\% for LLM + MCTS, 8.2\% for MCTS only and 16.1\% for random search in the real run. Random search therefore spends fewer useful evaluations of its budget; correcting this would have required rerunning every result.
+  \item \textbf{Trade counts.} The real LLM + MCTS run traded far more often (median 509 trades per window) than its placebo runs (48). The difference does not change the p-value, which compares returns after costs; it appears to follow the portfolios selected on real data rather than the data themselves, but this was not established.
+  \item \textbf{Timing of the planted signal.} The signal is planted in the return that follows bar $t$, while a strategy trading it fills one bar later (Section~\ref{sec:planted}). The benchmark therefore measures the recovery of a formula; the profit a recovered formula could earn is lower than its planted IC suggests and differs between the four signals.
+  \item \textbf{Contract expiry calendar.} The backtest places the monthly rollover on the third Thursday present in the data, not on the exchange's expiry date; four rollovers in the evaluation segments fall one week late. The effect on the reported Sharpe ratios and on the placebo rank was not measured by a full rerun.
+  \item \textbf{Placebo null.} Bar shuffling removes volatility clustering and volume persistence and gives each window its own history (Section~\ref{sec:placebo}); a placebo that preserves this dependence could give a different reference distribution.
   \item \textbf{First-touch timing.} The benchmark recorded when each configuration first touched $A$, in blocks of 500 iterations. Because LLM + MCTS rotates through 20 blueprints, this measure cannot support a claim that one configuration finds $A$ faster, and it is not used.
   \item \textbf{Leakage.} The leakage check covers price levels and directions at a monthly scale only.
 \end{enumerate}
@@ -736,7 +739,7 @@ The results agree with those of Shi et al. \cite{shi2026}, whose direct LLM form
 
 This thesis evaluated an LLM-guided, dimension-constrained MCTS system for VN30F1M index futures by testing the discovery procedure rather than its output. The configuration was frozen before the real data were used; the procedure was run in seven walk-forward windows, compared with an LLM-free MCTS, random search, the LLM alone and two simple references under the same budget, calibrated against 19 placebo runs of the whole procedure, and checked on four planted signals of known strength.
 
-The answer is negative on both questions. The full system's out-of-sample Sharpe ratio of 0.68 lies within the placebo distribution ($p = 0.15$), and neither the planted-signal benchmark nor the real run shows any advantage of LLM guidance over MCTS alone or over random sampling of the same grammar. The protocol itself is the main contribution: without the placebo runs, a Sharpe ratio of 0.68 after costs, or the 1.10 of the LLM-only configuration, could easily have been reported as a discovery.
+The answer is negative on both questions. The full system's out-of-sample Sharpe ratio of 0.68 lies within the placebo distribution ($p = 0.15$), and neither the planted-signal benchmark nor the real run shows a detectable advantage of LLM guidance over MCTS alone or over random sampling of the same grammar. The protocol itself is the main contribution: without the placebo runs, a Sharpe ratio of 0.68 after costs, or the 1.10 of the LLM-only configuration, could easily have been reported as a discovery.
 
 \section{Future Study}
 
@@ -854,7 +857,7 @@ Yu, S., Xue, H., Ao, X., Pan, F., He, J., Tu, D., \& He, Q. (2023). Generating s
 \chapter{Source Code and Reproduction}
 \label{app:code}
 
-The source code, the frozen configuration and all result files are available at
+The source code and the frozen configuration are available at
 \begin{center}
 \qrcode[height=3cm]{https://github.com/NguyenTrungAnh-ultra/alpha_farm}\\[2mm]
 \url{https://github.com/NguyenTrungAnh-ultra/alpha_farm}
@@ -863,18 +866,21 @@ The real walk-forward run used code at commit \code{9d58d63}; its freeze file is
 
 \begin{center}
 \begin{minipage}{0.92\textwidth}
-\small\setstretch{1.1}
+\footnotesize\setstretch{1.1}
 \begin{verbatim}
-python main.py walkforward placebo --system llm_mcts
-python main.py walkforward real --system <configuration>
-python main.py walkforward summary --system <configuration>
+python main.py walkforward placebo --system llm_mcts --blueprints <set>
+python main.py walkforward real --system <config> --blueprints <set>
+python main.py walkforward summary --system <config>
 python main.py rq1 summary
 python deflated_sharpe.py
 \end{verbatim}
 \end{minipage}
 \end{center}
 
-\noindent where \code{<configuration>} is one of \code{llm\_mcts}, \code{mcts\_only}, \code{random}, \code{llm\_only}, \code{buy\_hold}, \code{tsmom}, and the real-run commands take the frozen blueprint set \code{results/blueprint\_sets/20261031\_rq1/blueprints.json}. The figures of this thesis are regenerated by \code{docs/thesis/make\_figures.py}.
+\noindent where \code{<config>} is one of \code{llm\_mcts}, \code{mcts\_only}, \code{random}, \code{llm\_only}, \code{buy\_hold}, \code{tsmom}, and \code{<set>} is the frozen blueprint set (the command-line default is an older set):
+\begin{center}
+\code{results/blueprint\_sets/20261031\_rq1/blueprints.json}
+\end{center} The price data and the per-run result files are not part of the repository; they are available from the author. The figures of this thesis are regenerated by \code{docs/thesis/make\_figures.py}.
 
 \chapter{The Frozen Blueprint Set}
 \label{app:blueprints}

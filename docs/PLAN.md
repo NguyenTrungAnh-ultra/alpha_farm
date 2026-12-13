@@ -27,6 +27,8 @@ Khung nghiên cứu: `proposal/thesis_proposal/Thesis_Proposal.pdf` (chương 2.
 | 13 | SPA / DSR | ✅ 2026-11-03 | placebo thay SPA / DSR; DSR phụ cho 18 chuỗi thật: không chuỗi nào ≥ 0.95, LLM không tìm 0.65; luận văn có thể bỏ (câu hai bản ở WALK_FORWARD) | [WALK_FORWARD](design/WALK_FORWARD.md#dsr-phụ-tuỳ-chọn) |
 | 14 | Web điều khiển và theo dõi | 🔧 | W1, W3b (web luận văn, 2026-10-30; trang placebo và ngưỡng Fisher 2026-10-31) xong; W2, W3–W6 còn | [WEB_DASHBOARD](design/WEB_DASHBOARD.md) |
 | 15 | Viết luận văn (bản nháp đủ chương) | 🔧 | 2026-11-03: `docs/thesis/Thesis.pdf` (49 trang, có DSR) và `Thesis_noDSR.pdf` (48 trang), tiếng Anh, theo mẫu khoa; chờ người dùng đọc, sửa, thầy duyệt; ngày bìa "November 2026" là tạm; ô chữ ký để trống | [thesis/CLAUDE.md](thesis/CLAUDE.md) |
+| 16 | Walk-forward bổ sung với `gpt-4.1` ở vòng phản hồi | 🔧 | 2026-12-13: Codex viết client OpenAI; chưa chạy | [DECISIONS](DECISIONS.md) |
+| 17 | Sửa luận văn theo review Codex 2026-12-12 | 🔧 | 2026-12-13 đã sửa Thesis.tex (50 trang, tóm tắt vẫn một trang): "không phát hiện được" + CI ±0.6, A2 danh nghĩa (Holm 0.065), tìm nhầm IC 0 ở mốc 10k, lệch nhịp cài tín hiệu, placebo là đối chứng xáo bar, ngân sách lượt chấm và tỉ lệ lỗi, LLM không tìm 844 lượt, ngày đáo hạn, phụ lục `--blueprints`. Còn: kiểm lại số Codex chưa kiểm (IC giao dịch được, độ nhạy đáo hạn p 0.20) rồi mới đưa số vào | [RESULTS](RESULTS.md#soát-lại-sau-review-codex-2026-12-12) |
 
 ## Câu chưa ai trả lời
 
@@ -39,7 +41,9 @@ Khung nghiên cứu: `proposal/thesis_proposal/Thesis_Proposal.pdf` (chương 2.
 ## Nợ
 
 - `main.py walkforward summary` in p = 1.0 cho cấu hình không có placebo (nên là NaN); code đang đóng băng nên chưa sửa.
-- Lần thật LLM + MCTS trung vị 509 lệnh mỗi cửa sổ, placebo 48: chưa giải thích.
+- Lần thật LLM + MCTS trung vị 509 lệnh mỗi cửa sổ, placebo 48: theo review Codex (cross-replay), chênh do danh mục khâu tìm chọn ra (danh mục thật chạy trên placebo vẫn 498 lệnh, danh mục placebo trên dữ liệu thật 44); chưa kiểm lại.
+- Ngày đáo hạn lấy "thứ Năm thứ ba có trong dữ liệu" (`_compute_rollover_mask`), không theo lịch sở; sai 4 lần trong đoạn đánh giá; giữ danh mục cũ thì Sharpe 0.680 → 0.675, p 0.15 → 0.20 (Codex). Không sửa engine; ghi vào hạn chế.
+- Bài cài tín hiệu cài s_t vào lợi suất t → t+1 nhưng lệnh khớp ở close t+1, nên chiến lược chỉ ăn lợi suất t+1 → t+2: RQ1 đo tìm lại công thức, không đo kiếm lời (đã kiểm code 2026-12-12).
 - Viết lại các câu RQ1 sai sau review 2026-11-02 ([log](log/2026-11_LLM_FEEDBACK.md)): "A ngoài vùng" (chỉ đúng về cấu trúc, `sub(?, ?)` điền được A − hằng), "chia đoạn như cửa sổ 1" (thật ra là `Segments()` mặc định), "LLM tới A sớm hơn" (lần đầu chạm đo theo khối 500 vòng); báo tìm lại gần ở ngưỡng 0.7 / 0.8 / 0.9. Áp cho RESULTS, LLM_FEEDBACK, PLANTED_SIGNAL và chữ trên web.
 
 - `criteria_report` của `main.py planted summary` vẫn in đạt / trượt theo tiêu chí cũ (IC 0.05 ≥ 3/5), trong khi bài này đã đổi sang báo ngưỡng phát hiện.
