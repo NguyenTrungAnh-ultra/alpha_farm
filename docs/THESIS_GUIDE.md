@@ -23,7 +23,7 @@ Lịch mới: nộp proposal trước 23:59 ngày 09/10/2026, nộp thesis 20/01
 | Trước 23:59 20/01/2027 | Nộp file thesis có chữ ký điện tử của SV và GVHD qua ma@hcmiu.edu.vn, cc GVHD | 18/01/2026 |
 | Trước 22/01/2027 | Nộp bản giấy | Không nhắc |
 | 17–23/02/2027 | Bảo vệ luận văn | 28–31/01/2026, trước Tết |
-| 14/03/2027 | Nộp bản cứng (bìa cứng mạ vàng) cho thư viện | "Sau Tết" |
+| 14/03/2027 | Nộp một bản cuối có chữ ký (bìa cứng màu xanh, chữ mạ vàng) và một file thesis cho thư viện IU | "Sau Tết" |
 
 Những điểm đã thay đổi so với video:
 
@@ -126,7 +126,7 @@ Dùng bản 2026 khi có; các file 2025 chỉ để tham khảo.
 | --- | --- | --- |
 | [Gửi SV Kế hoạch LVTN HKI 2026\_27.docx](https://docs.google.com/document/d/1GX6SOvUMcDLuUBqzMduUi3kLJyNgBdRu/edit) | Lịch trình chính thức | Mới nhất (26/09/2026) |
 | [Thesis Guidance Slide Fall 2026.pdf](https://drive.google.com/file/d/1TYy7ifV2ASNAqxAAa6sTQSvg6RySOa56/view) | Slide hướng dẫn, tiêu chí chấm, Turnitin | Mới nhất (26/09/2026) |
-| Graduation Thesis 2025-2026 S1 and S2.xlsx | Danh sách đăng ký đề tài HK1 26-27 (15 SV: MSSV, tên đề tài, GVHD) + tab Thông tin liên hệ | Cập nhật 29/10/2026 |
+| Graduation Thesis 2025-2026 S1 and S2.xlsx | Danh sách đăng ký đề tài HK1 26-27 (14 SV: MSSV, tên đề tài, GVHD) + tab Thông tin liên hệ | Cập nhật 20/11/2026 |
 | Thesis Registration Form\_new.docx | Form đăng ký đề tài (ký điện tử) | Dùng bản này |
 | Sample\_Thesis\_Tex\_format\_2026.zip | Mẫu LaTeX proposal/thesis | Dùng bản này, thay *Sample thesis Latex (1).zip* |
 | Sample slide in Latex … .zip | Mẫu slide bảo vệ | Bản 2025, vẫn dùng được |

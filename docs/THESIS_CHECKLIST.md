@@ -8,16 +8,17 @@ Mỗi yêu cầu của [hướng dẫn LVTN 2026-27](THESIS_GUIDE.md) một dòn
 |---|---|---|---|---|
 | Đủ 118 tín chỉ để làm LVTN | Điều kiện | — | ✅ | người dùng tự kiểm trên cổng đào tạo; người dùng xác nhận 2026-11-03 |
 | Buổi hướng dẫn online (GV Nguyễn Minh Quân) | Mốc khoa | 2026-09-27 | ✅ | người dùng xác nhận 2026-11-03 |
-| Tên đề tài trên Google Sheet khớp từng chữ với form đã ký | Mốc khoa | 2026-10-09 | ✅ | tên trong proposal: "LLM-Guided, Dimension-Constrained Monte Carlo Tree Search for Formulaic Alpha Discovery in VN30F Index Futures"; so với tab "Đăng kí đề tài HK1 26-27"; người dùng xác nhận 2026-11-03 |
+| Tên đề tài trên Google Sheet khớp từng chữ với form đã ký | Mốc khoa | 2026-10-09 | ✅ | kiểm lại 2026-12-14 trên bản sheet sửa 20/11: tên và GVHD (Trần Vũ Khanh) vẫn khớp `Thesis.tex`; tên trong proposal: "LLM-Guided, Dimension-Constrained Monte Carlo Tree Search for Formulaic Alpha Discovery in VN30F Index Futures"; so với tab "Đăng kí đề tài HK1 26-27"; người dùng xác nhận 2026-11-03 |
+| Có email, SĐT trong tab "Thông tin liên hệ" của sheet đăng ký | Điều kiện | — | ⏸️ | kiểm 2026-12-14: tab có 10 SV, chưa có dòng MAMAIU22123; người dùng hỏi BM Toán có cần điền không |
 | Email form xác nhận đề tài có chữ ký điện tử GVHD, cc GVHD | Mốc khoa | 2026-10-09 | ✅ | người dùng xác nhận 2026-11-03 |
 | Proposal có chữ ký điện tử SV và GVHD | Mốc khoa | 2026-10-09 | ✅ | `proposal/thesis_proposal/Thesis_Proposal_NguyeenXTrungAnh_MAMAIU22123.pdf` |
 | Gửi proposal qua ma@hcmiu.edu.vn, cc GVHD | Mốc khoa | 2026-10-09 | ✅ | người dùng xác nhận 2026-11-03 |
 | BM duyệt proposal (không nhận góp ý sau 14/10 = được duyệt) | Mốc khoa | 2026-10-14 | ✅ | người dùng xác nhận 2026-11-03 |
 | Thực hiện luận văn (14 tuần) | Mốc khoa | 2026-10-14 → 2027-01-20 | 🔧 | bản nháp đủ chương 2026-11-03 |
-| Nộp file thesis có chữ ký điện tử SV và GVHD qua ma@hcmiu.edu.vn | Mốc khoa | 2027-01-20 | chưa | |
+| Nộp file thesis có chữ ký điện tử SV và GVHD qua ma@hcmiu.edu.vn | Mốc khoa | 2027-01-20 | chưa | slide 2026 ghi "01 file": chỉ nộp một trong hai bản (có / không có DSR) |
 | Nộp bản giấy | Mốc khoa | 2027-01-21 | chưa | hướng dẫn ghi "trước 22/01/2027" |
 | Bảo vệ luận văn (thuyết trình ≤ 15 phút) | Mốc khoa | 2027-02-17 → 2027-02-23 | chưa | |
-| Nộp bản cứng bìa mạ vàng và cam kết cho thư viện | Mốc khoa | 2027-03-14 | chưa | mẫu "Format Gold version", "Thesis Submission Commitment" |
+| Nộp bản cứng bìa mạ vàng và cam kết cho thư viện | Mốc khoa | 2027-03-14 | chưa | slide 2026: một bản cuối có chữ ký, bìa cứng màu xanh chữ mạ vàng, kèm một file thesis cho thư viện IU; mẫu "Format Gold version", "Thesis Submission Commitment" |
 
 ## Nghiên cứu
 
@@ -39,13 +40,14 @@ Mỗi yêu cầu của [hướng dẫn LVTN 2026-27](THESIS_GUIDE.md) một dòn
 | Acknowledgement một trang | Nội dung | — | ✅ | mới 2 câu; người dùng viết thêm nếu muốn |
 | Introduction: bối cảnh, vấn đề, mục đích, kết quả kỳ vọng, cấu trúc luận văn | Nội dung | — | ✅ | chương 1, mục 1.1–1.5 |
 | Literature review là chương riêng, nêu gap dẫn tới đề tài | Nội dung | — | ✅ | chương 2, mục 2.5 |
-| Nền tảng toán / background | Nội dung | — | 🔧 | gộp vào chương 3 (hướng dẫn cho phép); công thức UCT, sai số chuẩn Sharpe, phép Fisher, stationary bootstrap chưa viết tường minh |
+| Nền tảng toán / background | Nội dung | — | 🔧 | slide 2026 liệt kê "Mathematical Foundation/Background" thành mục riêng; luận văn chưa có chương này, đang gộp vào chương 3 (hướng dẫn cho phép); công thức UCT, sai số chuẩn Sharpe, phép Fisher, stationary bootstrap chưa viết tường minh |
 | Methodology | Nội dung | — | ✅ | chương 3 |
 | Results: dữ liệu, cách vận hành model, kết quả, quan sát | Nội dung | — | ✅ | chương 4 |
 | Discussion and conclusion, có hạn chế | Nội dung | — | ✅ | chương 5–6 |
 | References chỉ gồm tài liệu có trích dẫn | Nội dung | — | ✅ | kiểm 2026-11-03: 0 mục thừa, 0 mục thiếu |
-| Appendix có mã QR dẫn tới code | Nội dung | — | ✅ | phụ lục A |
-| Ngày trên bìa đúng tháng nộp | Nội dung | 2027-01-20 | chưa | đang ghi tạm "November 2026" (`\thesisdate`) |
+| Appendix có mã QR dẫn tới code | Nội dung | — | ✅ | phụ lục A; QR trỏ repo GitHub công khai, xem dòng "Repo công khai khớp bản nộp" |
+| Ngày trên bìa đúng tháng nộp | Nội dung | 2027-01-20 | chưa | đang ghi tạm "November 2026" (`\thesisdate`); nộp 20/01/2027 nên phải là "January 2027" |
+| Chọn một bản nộp: có hay không có DSR | Nội dung | 2027-01-20 | ⏸️ | khoa nhận 01 file; `Thesis.pdf` và `Thesis_noDSR.pdf` đều 50 trang |
 
 ## Trước khi nộp
 
@@ -59,5 +61,6 @@ Hạn ở mục này và mục Bảo vệ là đề xuất của Claude (2026-11
 | Turnitin: trùng lặp < 20 % (BM khuyến nghị ≤ 15 %) | Trước khi nộp | 2027-01-15 | chưa | |
 | Turnitin: AI writing < 20 % (BM khuyến nghị ≤ 15 %) | Trước khi nộp | 2027-01-15 | ⛔ | rủi ro cao: văn bản hiện do AI soạn; phải tự viết lại trước khi kiểm |
 | Chữ ký điện tử SV và GVHD trên bản nộp | Trước khi nộp | 2027-01-20 | chưa | |
+| Repo công khai khớp bản nộp (QR phụ lục A) | Trước khi nộp | 2027-01-20 | ⛔ | kiểm 2026-12-14: repo mở công khai (HTTP 200) nhưng `origin/main` dừng ở `fa64659`, thiếu 4 commit; push bị từ chối vì máy đang đăng nhập tài khoản GitHub khác |
 | Slide bảo vệ (mẫu slide LaTeX của khoa) | Bảo vệ | 2027-02-10 | chưa | |
 | Tập thuyết trình ≤ 15 phút và trả lời câu hỏi | Bảo vệ | 2027-02-16 | chưa | tiêu chí 7: 15 điểm |
