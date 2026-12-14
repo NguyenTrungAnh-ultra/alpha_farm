@@ -23,6 +23,7 @@ from web import planted as web_planted
 from web import rq1 as web_rq1
 from web import system as web_system
 from web import thesis
+from web import walkforward as web_walkforward
 
 TINY = Segments(search_start='2020-01-01', train_end='2020-01-07', search_end='2020-01-12', eval_end='2020-01-17')
 FOLDER = web_planted.THESIS_PLANTED_DIR
@@ -453,6 +454,92 @@ def test_placebo_page_without_files_says_missing(tmp_path):
     assert 'chưa có' in text and 'Giá trị hiện tại' in text
 
 
+def write_real_returns(folder, returns):
+    folder.mkdir(parents=True, exist_ok=True)
+    days = pd.date_range('2022-07-01', periods=len(next(iter(returns.values()))))
+    rows = [{'date': date, 'window': i // 2 + 1, 'seed': seed, 'mode': 'real', 'placebo_set': 0, 'return': value}
+            for seed, values in returns.items() for i, (date, value) in enumerate(zip(days, values))]
+    rows.append(dict(rows[0], mode='placebo', placebo_set=1, **{'return': 99.0}))
+    path = folder / 'returns.csv'
+    pd.DataFrame(rows[::-1]).to_csv(path, index=False)
+    return path
+
+
+def test_walkforward_reader_uses_seed_sharpes_and_additive_equity(tmp_path):
+    folder = tmp_path / 'walkforward'
+    ref_path = write_real_returns(folder / 'llm_mcts', {1: [.12, .04, -.06, .02], 2: [0, -.04, -.10, .06]})
+    other_path = write_real_returns(folder / 'mcts_only', {1: [.02, -.02, 0, -.04], 2: [.06, .02, .04, -.08]})
+    ref, other = [web_walkforward.config_result(web_walkforward.read_returns(path)) for path in (ref_path, other_path)]
+    annual = np.sqrt(252)
+
+    assert ref['window_sharpes'] == pytest.approx({1: 0.5 * annual, 2: -0.375 * annual})
+    assert ref['mean_returns'].tolist() == pytest.approx([.06, 0, -.08, .04])
+    assert ref['curve'].tolist() == pytest.approx([1.06, 1.06, .98, 1.02])
+    assert ref['sharpe'] == pytest.approx(.005 / np.sqrt(.002875) * annual)
+    assert ref['max_drawdown'] == pytest.approx(-8)
+    assert other['window_sharpes'] == pytest.approx({1: annual, 2: -2 * annual / 3})
+    assert other['mean_returns'].tolist() == pytest.approx([.04, 0, .02, -.06])
+    assert other['curve'].tolist() == pytest.approx([1.04, 1.04, 1.06, 1.00])
+    assert other['sharpe'] == pytest.approx(0)
+    assert other['max_drawdown'] == pytest.approx(-6)
+
+
+@pytest.fixture
+def real_walkforward(tmp_path):
+    for config in ('llm_mcts', 'mcts_only', 'random', 'llm_only', 'tsmom', 'buy_hold'):
+        seeds = (1,) if config in ('llm_only', 'tsmom', 'buy_hold') else range(1, 6)
+        write_real_returns(tmp_path / 'walkforward' / config,
+                           {seed: ([.03, -.01] if seed == 1 else [.01, -.02]) * 7 for seed in seeds})
+    return tmp_path
+
+
+def test_walkforward_page_renders_frozen_results_and_progress(real_walkforward):
+    import re
+
+    client = TestClient(web_app.create_app(str(real_walkforward)))
+    page = client.get('/results/walkforward')
+    assert page.status_code == 200
+    assert 'LLM + MCTS seed 1 = 7.94' in page.text and 'Chuỗi trung bình 5 seed = -1.98' in page.text
+    assert 'qua 7 cửa sổ với 14 ngày ngoài mẫu' in page.text
+    assert 'Hình 4.4' in page.text and 'Bảng 4.8' in page.text and 'main.py walkforward real' not in page.text
+    assert all(f'href="{path}"' in page.text.split('<main>')[1] for path in ('/results/placebo', '/results/rq1'))
+    payload = re.search(r'id="chart-data">([^<]+)</script>', page.text).group(1)
+    chart = json.loads(payload)
+    assert len(chart['labels']) == 14
+    assert [m['index'] for m in chart['markers']] == [2, 4, 6, 8, 10, 12]
+    assert [s['label'].split(' (Sharpe')[0] for s in chart['series']] == [
+        'LLM + MCTS seed 1', 'LLM + MCTS trung bình 5 seed', 'MCTS không LLM trung bình 5 seed',
+        'Tìm ngẫu nhiên trung bình 5 seed', 'LLM không tìm', 'TSMOM', 'Mua và giữ']
+    assert chart['series'][0]['values'][:3] == pytest.approx([1.03, 1.02, 1.05])
+    overview = client.get('/').text
+    for label in ('Chương 4.4', 'Bảng 4.8', 'Hình 4.4'):
+        assert '✅ Xong' in overview.split(label, 1)[1].split('</tr>', 1)[0]
+
+
+def test_walkforward_page_is_pending_without_folder_or_file(tmp_path, real_walkforward):
+    (real_walkforward / 'walkforward' / 'random' / 'returns.csv').unlink()
+    for root in (tmp_path / 'missing', real_walkforward):
+        page = TestClient(web_app.create_app(str(root))).get('/results/walkforward')
+        assert page.status_code == 200
+        assert 'Chưa có kết quả.' in page.text and 'id="c-walkforward"' not in page.text
+        assert 'main.py walkforward real' in page.text and 'main.py walkforward summary' in page.text
+
+
+def test_walkforward_never_reads_supplementary_folder(real_walkforward, monkeypatch):
+    write_real_returns(real_walkforward / 'walkforward_gpt41' / 'llm_mcts', {1: [.08, .10] * 7})
+    reads = []
+    read_csv = pd.read_csv
+
+    def record_read(path, *args, **kwargs):
+        reads.append(path)
+        return read_csv(path, *args, **kwargs)
+
+    monkeypatch.setattr(pd, 'read_csv', record_read)
+    page = TestClient(web_app.create_app(str(real_walkforward))).get('/results/walkforward')
+    assert page.status_code == 200 and 'id="c-walkforward"' in page.text
+    assert reads == [real_walkforward / 'walkforward' / config / 'returns.csv' for config in web_walkforward.CONFIGS]
+
+
 def test_system_api_survives_failing_nvidia_smi(client, monkeypatch):
     def broken(*args, **kwargs):
         raise FileNotFoundError('nvidia-smi')
@@ -630,11 +717,10 @@ def test_glossary_covers_every_metric_column_shown():
     assert used and used <= set(thesis.METRICS)
     for entry in thesis.METRICS.values():
         assert entry['name'] and entry['measures'] and entry['reading'] and entry['role'] in thesis.ROLE_HELP
-    for chapter in thesis.PENDING_CHAPTERS.values():
-        assert chapter['primary'] in thesis.METRICS and set(chapter['metrics']) <= set(thesis.METRICS)
-    for keys in (thesis.PLANTED_METRICS, thesis.RQ1_METRICS, thesis.PLACEBO_METRICS):
+    for keys in (thesis.PLANTED_METRICS, thesis.RQ1_METRICS, thesis.PLACEBO_METRICS, thesis.WF_METRICS):
         assert set(keys) <= set(thesis.METRICS)
     assert thesis.PLANTED_PRIMARY in thesis.PLANTED_METRICS and thesis.RQ1_PRIMARY in thesis.RQ1_METRICS
+    assert thesis.WF_PRIMARY in thesis.WF_METRICS
 
 
 @pytest.mark.parametrize('url', CHAPTER_PAGES)

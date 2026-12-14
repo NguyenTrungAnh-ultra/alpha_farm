@@ -36,6 +36,7 @@ STATUS_MARKS = {'done': '✅', 'progress': '🔧', 'none': '–'}
 PLACEBO_TITLE = 'Kết quả: placebo (RQ2, kiểm soát âm)'
 PLANTED_TITLE = 'Kết quả: bài cài tín hiệu (RQ2, kiểm soát dương)'
 RQ1_TITLE = 'Kết quả: vai trò của LLM (RQ1)'
+WF_TITLE = 'Kết quả: chuỗi ngoài mẫu (walk-forward)'
 
 CHAPTERS: List[Dict] = [
     {'number': 1, 'title': 'Tổng quan', 'path': '/', 'status': 'done'},
@@ -44,8 +45,7 @@ CHAPTERS: List[Dict] = [
     {'number': 4.1, 'title': PLANTED_TITLE, 'path': '/results/planted', 'needs': 'planted_detection'},
     {'number': 4.2, 'title': PLACEBO_TITLE, 'path': '/results/placebo', 'needs': 'placebo_runs'},
     {'number': 4.3, 'title': RQ1_TITLE, 'path': '/results/rq1', 'needs': 'rq1_primary'},
-    {'number': 4.4, 'title': 'Kết quả: chuỗi ngoài mẫu (walk-forward)', 'path': '/results/walkforward',
-     'status': 'none'},
+    {'number': 4.4, 'title': WF_TITLE, 'path': '/results/walkforward', 'needs': 'wf_real'},
 ]
 
 ITEMS: List[Dict] = [
@@ -87,9 +87,9 @@ ITEMS: List[Dict] = [
      'title': 'Sharpe ngoài mẫu walk-forward của các cấu hình (mô tả)', 'chapter': '/results/rq1', 'rq': 'RQ1',
      'needs': 'wf_comparison'},
     {'key': 'wf_table', 'role': 'phụ', 'label': 'Bảng 4.8', 'title': 'Sharpe ngoài mẫu theo cửa sổ walk-forward',
-     'chapter': '/results/walkforward', 'rq': 'RQ1, RQ2', 'needs': None},
-    {'key': 'wf_curve', 'role': 'chính', 'label': 'Hình 4.4', 'title': 'Chuỗi lợi suất ngoài mẫu nối 7 cửa sổ',
-     'chapter': '/results/walkforward', 'rq': 'RQ1, RQ2', 'needs': None},
+     'chapter': '/results/walkforward', 'rq': 'RQ1, RQ2', 'needs': 'wf_real'},
+    {'key': 'wf_curve', 'role': 'chính', 'label': 'Hình 4.4', 'title': 'Đường vốn ngoài mẫu qua các cửa sổ walk-forward',
+     'chapter': '/results/walkforward', 'rq': 'RQ1, RQ2', 'needs': 'wf_real'},
 ]
 
 ITEM_BY_KEY = {item['key']: item for item in ITEMS}
@@ -207,19 +207,22 @@ RQ1_COVERAGE_PENDING = 'chưa có. Cần `main.py rq1 coverage`.'
 RQ1_WALKFORWARD_PENDING = 'chưa có. Cần `main.py walkforward real` rồi `main.py walkforward summary` (cho comparison.csv).'
 RQ1_PRIMARY_PENDING = 'chưa có. Cần `main.py rq1 search` rồi `main.py rq1 summary` (cho primary_tests.csv).'
 
-PENDING_CHAPTERS: Dict[str, Dict] = {
-    'walkforward': {
-        'title': 'Kết quả: chuỗi ngoài mẫu (walk-forward)',
-        'rq': 'RQ1, RQ2',
-        'answers': 'Chỉ số chính của luận văn: Sharpe năm của chuỗi lợi suất ngày ngoài mẫu 2022-07 → 2025-12, '
-                   'dùng cho cả so sánh RQ1 và so với placebo ở RQ2.',
-        'will_show': ['Bảng 4.8: Sharpe ngoài mẫu theo cửa sổ và seed.',
-                      'Hình 4.4: chuỗi lợi suất ngoài mẫu nối 7 cửa sổ.'],
-        'primary': 'wf_sharpe', 'metrics': ['wf_sharpe', 'window_sharpe', 'max_drawdown'],
-        'condition': 'Cần đóng băng cấu hình (bộ blueprint, reward, bảng cửa sổ, ngân sách, seed) rồi chạy dữ liệu thật '
-                     'đúng một lần; chưa làm.',
-    },
-}
+WF_METHOD = 'Trong mỗi cửa sổ walk-forward, chiến lược được chọn từ dữ liệu trước đó rồi đánh giá trên dữ liệu ngoài mẫu.'
+WF_LINKS = {'/results/placebo': 'Giá trị p ở trang placebo (RQ2).',
+            '/results/rq1': 'So sánh cấu hình kèm khoảng tin cậy bootstrap ở trang RQ1.'}
+WF_CURVE_RQ = ('Mô tả chuỗi ngoài mẫu dùng cho RQ1 và RQ2. Vốn là 1 cộng tổng lợi suất ngày đến thời điểm đó. '
+               'Các vạch dọc đánh dấu ngày đầu của mỗi cửa sổ tiếp theo.')
+WF_TABLE_RQ = ('Bổ sung cho RQ1 và RQ2. Mỗi ô theo cửa sổ lấy trung bình Sharpe của các seed trong cửa sổ đó. '
+               'Cột cả chuỗi và sụt giảm tính trên chuỗi lợi suất trung bình theo ngày.')
+WF_PENDING = 'Chưa có kết quả.'
+WF_PENDING_COMMANDS = 'Cần `main.py walkforward real` rồi `main.py walkforward summary`.'
+WF_WINDOW_LABEL = 'Cửa sổ {window}'
+WF_CONFIG_HEADER = 'Cấu hình'
+WF_WHOLE_HEADER = 'Cả chuỗi'
+WF_DRAWDOWN_HEADER = 'Sụt giảm lớn nhất (% vốn ban đầu)'
+WF_SEED_HEADER = 'Seed'
+WF_SEED_CAPTION = 'Sharpe cả chuỗi của LLM + MCTS theo seed.'
+WF_EQUITY_AXIS = 'Vốn / vốn ban đầu'
 
 PLACEBO_PRIMARY = 'placebo_p'
 PLACEBO_METRICS = ['placebo_p', 'placebo_dist']
@@ -228,6 +231,8 @@ PLANTED_METRICS = ['detection_threshold', 'target_ic', 'near', 'fisher_p', 'crow
 RQ1_PRIMARY = 'holm_p'
 RQ1_METRICS = ['holm_p', 'near', 'in_region', 'completions', 'first_touch', 'wf_sharpe', 'wf_diff', 'rho']
 RQ1_ROLE_OVERRIDES = {'wf_sharpe': 'phụ'}
+WF_PRIMARY = 'wf_sharpe'
+WF_METRICS = ['wf_sharpe', 'window_sharpe', 'max_drawdown']
 PRIMARY_BOX_TITLE = 'Chỉ số chính'
 METRIC_LIST_TITLE = 'Chỉ số dùng trong chương này'
 ROLE_HELP = {'chính': 'trả lời trực tiếp câu hỏi của chương',
@@ -315,12 +320,12 @@ METRICS: Dict[str, Dict[str, str]] = {
             'reading': 'Cao nghĩa là hai chuỗi di chuyển cùng nhau, nên chênh Sharpe giữa chúng có khoảng tin cậy hẹp hơn.',
             'role': 'phụ'},
     'window_sharpe': {'name': 'Sharpe từng cửa sổ',
-                      'measures': 'Sharpe năm hoá riêng của 6 tháng đánh giá mỗi cửa sổ.',
+                      'measures': 'Trung bình Sharpe năm hoá của từng seed trong 6 tháng đánh giá của mỗi cửa sổ.',
                       'reading': 'Cho thấy kết quả đều hay chỉ nhờ một cửa sổ; mỗi giá trị rất nhiễu.',
                       'role': 'phụ'},
     'max_drawdown': {'name': 'Sụt giảm lớn nhất',
-                     'measures': 'Mức giảm lớn nhất của vốn từ đỉnh xuống đáy trong chuỗi ngoài mẫu.',
-                     'reading': 'Cho biết rủi ro chịu đựng để có Sharpe đó; nhỏ hơn là tốt hơn.',
+                     'measures': 'Chênh lệch âm lớn nhất từ đỉnh vốn đến đáy sau đó, tính theo phần trăm vốn ban đầu.',
+                     'reading': 'Giá trị càng gần 0 thì sụt giảm càng ít.',
                      'role': 'phụ'},
 }
 
@@ -581,6 +586,67 @@ def reading_walkforward(rows: List[Dict]) -> str:
         parts.append(f"{config_label(r['config'])}: chênh {_fmt(r['difference'])} ({_fmt(r['ci_low'])} đến {_fmt(r['ci_high'])}, {verdict}, "
                      f"ρ = {_fmt(r['rho'])})")
     return 'Đọc: Sharpe(LLM + MCTS) trừ Sharpe(cấu hình), ' + '; '.join(parts) + '.'
+
+
+def walkforward_intro(view: Optional[Dict]) -> str:
+    if not view:
+        return WF_METHOD
+    dates = view['seed1_curve'].index
+    return (f"{WF_METHOD} Lần chạy thật dùng cấu hình đã đóng băng và được thực hiện đúng một lần, "
+            f"qua {len(view['window_starts'])} cửa sổ với {num(len(dates))} ngày ngoài mẫu "
+            f"({dates[0]:%Y-%m} → {dates[-1]:%Y-%m}).")
+
+
+def primary_value_walkforward(view: Optional[Dict]) -> str:
+    if not view:
+        return MISSING
+    ref = view['configs']['llm_mcts']
+    seed = view['placebo_seed']
+    return (f"LLM + MCTS seed {seed} = {_fmt(ref['seed_sharpes'][seed])} (dùng trong kiểm định placebo). "
+            f"Chuỗi trung bình {len(ref['seed_sharpes'])} seed = {_fmt(ref['sharpe'])} (mô tả).")
+
+
+def walkforward_lines(view: Dict) -> Dict:
+    ref = view['configs']['llm_mcts']
+    seed = view['placebo_seed']
+    label = f"LLM + MCTS seed {seed} (Sharpe {_fmt(ref['seed_sharpes'][seed])})"
+    lines = {label: view['seed1_curve']}
+    for config, row in view['configs'].items():
+        label = config_label(config)
+        n_seeds = len(row['seed_sharpes'])
+        if n_seeds > 1:
+            label += f" trung bình {n_seeds} seed"
+        lines[f"{label} (Sharpe {_fmt(row['sharpe'])})"] = row['curve']
+    return lines
+
+
+def reading_wf_curve(view: Dict) -> str:
+    seed_end = view['seed1_curve'].iloc[-1]
+    mean_end = view['configs']['llm_mcts']['curve'].iloc[-1]
+    return (f"Đọc: cuối chuỗi, vốn của LLM + MCTS seed {view['placebo_seed']} bằng {_fmt(seed_end)} lần vốn ban đầu "
+            f"và vốn của chuỗi trung bình các seed bằng {_fmt(mean_end)} lần.")
+
+
+def reading_wf_table(view: Dict) -> str:
+    rows = view['configs'].values()
+    windows = view['window_starts']
+    negative = sum(sum(row['window_sharpes'][w] < 0 for row in rows) > len(rows) / 2 for w in windows)
+    sharpes = view['configs']['llm_mcts']['window_sharpes'].values()
+    finite = [s for s in sharpes if math.isfinite(s)]
+    text = f"Đọc: đa số cấu hình có Sharpe âm ở {negative}/{len(windows)} cửa sổ"
+    if finite:
+        text += f", còn Sharpe theo cửa sổ của LLM + MCTS dao động từ {_fmt(min(finite))} đến {_fmt(max(finite))}"
+    return text + '.'
+
+
+def reading_wf_seeds(view: Dict) -> str:
+    sharpes = view['configs']['llm_mcts']['seed_sharpes']
+    finite = {seed: value for seed, value in sharpes.items() if math.isfinite(value)}
+    if not finite:
+        return ''
+    low, high = min(finite, key=finite.get), max(finite, key=finite.get)
+    return (f"Đọc: Sharpe cả chuỗi của LLM + MCTS thấp nhất ở seed {low} ({_fmt(finite[low])}) "
+            f"và cao nhất ở seed {high} ({_fmt(finite[high])}).")
 
 
 FEEDBACK_REASONS = {

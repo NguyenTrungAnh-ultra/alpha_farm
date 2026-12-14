@@ -195,12 +195,17 @@ var markerPlugin = { id: 'markers', afterDatasetsDraw: function (chart, args, op
     ctx.beginPath(); ctx.moveTo(x, area.top); ctx.lineTo(x, area.bottom); ctx.stroke(); ctx.fillStyle = ctx.strokeStyle;
     ctx.fillText(mk.label, Math.min(x + 4, area.right - 110), area.top + 12 + 12 * i); ctx.restore(); });
 } };
-function timeChart(canvasId, data) {
+function timeChart(canvasId, data, style) {
   var el = document.getElementById(canvasId); if (!el || typeof Chart === 'undefined') { return; }
+  style = style || {};
+  var colors = style.colors || [COLORS[5], COLORS[1], COLORS[0]];
   new Chart(el, { type: 'line', plugins: [markerPlugin], data: { labels: data.labels, datasets: data.series.map(function (s, i) {
-      return { label: s.label, data: s.values, borderColor: COLORS[[5, 1, 0][i % 3]], borderWidth: 1.2, pointRadius: 0 }; }) },
+      var color = colors[i % colors.length], emphasis = i < (style.emphasis || 0);
+      return { label: s.label, data: s.values, borderColor: color, backgroundColor: color,
+        borderWidth: emphasis ? 2.8 : 1.2, order: emphasis ? 0 : 1, pointRadius: 0 }; }) },
     options: { maintainAspectRatio: false, animation: { duration: 700 }, interaction: { mode: 'index', intersect: false },
-      scales: { x: { ticks: { maxTicksLimit: 8 } } }, plugins: { markers: { list: data.markers } } } });
+      scales: { x: { ticks: { maxTicksLimit: 8 } }, y: { title: { display: Boolean(style.yTitle), text: style.yTitle } } },
+      plugins: { markers: { list: data.markers } } } });
 }
 </script>
 </body>

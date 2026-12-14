@@ -20,7 +20,7 @@ def clean(value):
     return value
 
 
-def time_series(series: Dict[str, pd.Series], markers: Sequence[tuple] = ()) -> Dict:
+def time_series(series: Dict[str, pd.Series], markers: Sequence[tuple] = (), date_format: str = '%Y-%m-%d %H:%M') -> Dict:
     """
     Series sharing one DatetimeIndex axis. Output: {'labels': [...], 'series': [{'label', 'values'}],
     'markers': [{'index', 'label'}]}; each marker (timestamp, label) points at the first label at or after it.
@@ -28,7 +28,7 @@ def time_series(series: Dict[str, pd.Series], markers: Sequence[tuple] = ()) -> 
     first = next(iter(series.values()))
     step = max(1, len(first) // MAX_POINTS)
     index = first.index[::step]
-    out = {'labels': [t.strftime('%Y-%m-%d %H:%M') for t in index], 'series': [], 'markers': []}
+    out = {'labels': [t.strftime(date_format) for t in index], 'series': [], 'markers': []}
     for label, values in series.items():
         out['series'].append({'label': label, 'values': [clean(v) for v in values.reindex(first.index).iloc[::step]]})
     for when, label in markers:

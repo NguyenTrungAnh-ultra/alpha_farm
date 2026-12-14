@@ -1,8 +1,8 @@
 """
 FastAPI app of the read-only thesis web: one page per chapter, plus a machine-resources page.
 
-The app only reads the RQ1 planted-signal folder (planted.THESIS_PLANTED_DIR), the walk-forward folders of the
-LLM + MCTS system and the frozen blueprint set under the results root; it never writes there. Prose lives in web/thesis.py, the diagram in web/pipeline.py.
+The app only reads the RQ1 planted-signal folder (planted.THESIS_PLANTED_DIR), the frozen walk-forward results
+and the frozen blueprint set under the results root. Prose lives in web/thesis.py, the diagram in web/pipeline.py.
 Pages:
     /                               overview and progress table
     /data                           data description
@@ -11,7 +11,7 @@ Pages:
     /results/planted/illustration   what planting does to prices
     /results/placebo                placebo walk-forward (RQ2, negative control)
     /results/rq1                    role of the LLM (RQ1): primary tests, budget curves, coverage, first touch
-    /results/walkforward            chapter without results yet
+    /results/walkforward            frozen out-of-sample equity and Sharpe by window and seed
     /thesis                         thesis PDF: embedded viewer, open and download links
     /thesis/pdf, /thesis/download   the two fixed PDFs (?version=main|nodsr), inline and as attachment
     /guide                          thesis deadlines timeline, checklist and the department guide (read from docs on each request)
@@ -36,7 +36,7 @@ from strategy_workflows.MCTSEngine import MCTSEngine, _FixedPositions, describe_
 from strategy_workflows.PlantedSignal import PlantedData, PlantedFormula, formula_from_dict
 from strategy_workflows.SearchConfigs import BudgetPlan
 from utilities.AppConfig import PROJECT_ROOT
-from web import charts, guide, method, pipeline, placebo, planted, rq1, thesis
+from web import charts, guide, method, pipeline, placebo, planted, rq1, thesis, walkforward
 from web.system import read_system
 
 TEMPLATES_DIR = Path(__file__).parent / 'templates'
@@ -165,6 +165,7 @@ def create_app(results_root: Optional[str] = None, thesis_dir: Optional[str] = N
                 'rq1_touch': bool(rq1.read_first_touch(folder())),
                 'coverage': bool(rq1.read_coverage(folder())),
                 'wf_comparison': bool(rq1.read_comparison(app.state.results_root)),
+                'wf_real': walkforward.read_results(app.state.results_root) is not None,
                 'data': method.data_range() is not None,
                 'blueprint_set': method.blueprint_summary(app.state.results_root) is not None}
 
@@ -266,17 +267,21 @@ def create_app(results_root: Optional[str] = None, thesis_dir: Optional[str] = N
                       'coverage': thesis.reading_coverage(coverage), 'touch': thesis.reading_touch(touch),
                       'walkforward': thesis.reading_walkforward(comparison)})
 
-    def add_pending_page(key: str) -> None:
-        def pending_page(request: Request):
-            page = thesis.PENDING_CHAPTERS[key]
-            return render(request, 'pending.html', key, page=page, primary=thesis.METRICS[page['primary']],
-                          primary_value=thesis.MISSING, metric_rows=thesis.metric_rows(page['metrics']),
-                          items=[i for i in thesis.ITEMS if i['chapter'] == '/results/' + key])
-        pending_page.__name__ = f'{key}_page'
-        app.get('/results/' + key, response_class=HTMLResponse)(pending_page)
-
-    for key in thesis.PENDING_CHAPTERS:
-        add_pending_page(key)
+    @app.get('/results/walkforward', response_class=HTMLResponse)
+    def walkforward_page(request: Request):
+        view = walkforward.read_results(app.state.results_root)
+        chart = None
+        readings = {}
+        if view:
+            markers = [(date, thesis.WF_WINDOW_LABEL.format(window=window))
+                       for window, date in view['window_starts'].items() if window != 1]
+            chart = charts.time_series(thesis.walkforward_lines(view), markers, date_format='%Y-%m-%d')
+            chart['y_title'] = thesis.WF_EQUITY_AXIS
+            readings = {'curve': thesis.reading_wf_curve(view), 'table': thesis.reading_wf_table(view),
+                        'seeds': thesis.reading_wf_seeds(view)}
+        return render(request, 'walkforward.html', 'walkforward', t=thesis, view=view, chart=chart, readings=readings,
+                      intro=thesis.walkforward_intro(view), primary=thesis.METRICS[thesis.WF_PRIMARY],
+                      primary_value=thesis.primary_value_walkforward(view), metric_rows=thesis.metric_rows(thesis.WF_METRICS))
 
     def pdf_response(version: str, disposition: str) -> FileResponse:
         """One of the two fixed PDFs; an unknown version or a missing file is a 404 (no user-supplied path)."""

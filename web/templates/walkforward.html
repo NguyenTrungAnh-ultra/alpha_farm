@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, primary_box, metric_list %}
+{% block title %}{{ t.WF_TITLE }}{% endblock %}
+{% block content %}
+<h1>{{ t.WF_TITLE }}</h1>
+<p>{{ intro }} {% for path, label in t.WF_LINKS.items() %}<a href="{{ path }}">{{ label }}</a> {% endfor %}</p>
+{{ primary_box(primary, primary_value) }}
+
+{% if not view %}
+<div class="card pending">
+  <b>{{ t.WF_PENDING }}</b>
+  <p>{{ t.WF_PENDING_COMMANDS | inline_code }}</p>
+</div>
+{% endif %}
+
+<figure>
+  {% if view %}<div class="chartbox tall"><canvas id="c-walkforward" role="img" aria-label="{{ cap.wf_curve.title }}"></canvas></div>{% endif %}
+  <figcaption><b>{{ cap.wf_curve.label }} — {{ cap.wf_curve.title }}.</b>{{ badge(cap.wf_curve.role) }} {{ t.WF_CURVE_RQ }}
+    {% if view %}<span class="reading">{{ readings.curve }}</span>{% endif %}</figcaption>
+</figure>
+
+<div class="tablebox scroll">
+{% if view %}
+<table>
+  <caption><b>{{ cap.wf_table.label }} — {{ cap.wf_table.title }}.</b>{{ badge(cap.wf_table.role) }} {{ t.WF_TABLE_RQ }}
+    <span class="reading">{{ readings.table }}</span></caption>
+  <tr><th scope="col">{{ t.WF_CONFIG_HEADER }}</th>
+    {% for window in view.window_starts %}<th scope="col" title="{{ metric.window_sharpe.measures }}">{{ t.WF_WINDOW_LABEL.format(window=window) }}</th>{% endfor %}
+    <th scope="col" title="{{ metric.wf_sharpe.measures }}">{{ t.WF_WHOLE_HEADER }}</th>
+    <th scope="col" title="{{ metric.max_drawdown.measures }}">{{ t.WF_DRAWDOWN_HEADER }}</th></tr>
+  {% for config, row in view.configs.items() %}
+  <tr><th scope="row">{{ config | config_label }}</th>
+    {% for window in view.window_starts %}<td>{{ row.window_sharpes[window] | fmt(2) }}</td>{% endfor %}
+    <td>{{ row.sharpe | fmt(2) }}</td><td>{{ row.max_drawdown | fmt(2) }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}
+<p><b>{{ cap.wf_table.label }} — {{ cap.wf_table.title }}.</b>{{ badge(cap.wf_table.role) }} {{ t.WF_TABLE_RQ }}</p>
+{% endif %}
+</div>
+
+{% if view %}
+<div class="tablebox scroll">
+<table>
+  <caption><b>{{ t.WF_SEED_CAPTION }}</b> <span class="reading">{{ readings.seeds }}</span></caption>
+  <tr><th scope="col">{{ t.WF_SEED_HEADER }}</th><th scope="col" title="{{ metric.wf_sharpe.measures }}">{{ metric.wf_sharpe.name }}</th></tr>
+  {% for seed, sharpe in view.configs.llm_mcts.seed_sharpes.items() %}
+  <tr><th scope="row">{{ seed }}</th><td>{{ sharpe | fmt(2) }}</td></tr>
+  {% endfor %}
+</table>
+</div>
+
+<script type="application/json" id="chart-data">{{ chart | tojson }}</script>
+<script>
+window.addEventListener('load', function () {
+  var d = JSON.parse(document.getElementById('chart-data').textContent);
+  timeChart('c-walkforward', d, { colors: COLORS, emphasis: 2, yTitle: d.y_title });
+});
+</script>
+{% endif %}
+
+{{ metric_list(metric_rows) }}
+{% endblock %}

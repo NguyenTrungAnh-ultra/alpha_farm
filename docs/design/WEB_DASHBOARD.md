@@ -148,7 +148,7 @@ Mục nào thiếu tệp kết quả hiện trạng thái chờ (chữ "chưa c�
 | `/results/planted` | Kết quả: bài cài tín hiệu (RQ2 kiểm soát dương; cũng là dữ liệu của phép so chính RQ1) | xem dưới |
 | `/results/placebo` | Kết quả: RQ2, kiểm soát âm | đọc `results/walkforward/llm_mcts/summary.csv`: phân bố Sharpe của K bộ placebo (chấm từng bộ, vạch Sharpe placebo lớn nhất), bảng từng bộ, câu đọc nói Sharpe thật phải vượt Sharpe placebo lớn nhất để p = 1/(K+1). p = (1 + số bộ có Sharpe ≥ thật) / (K + 1), tính từ dữ liệu, "thật" = dòng `real_seed1` (MCTS seed 1, cùng cách đo với bộ placebo; vạch "lần chạy thật (seed 1)" trên biểu đồ); Sharpe trung bình 5 seed (dòng `real_mean`) hiện thêm trong câu đọc, ghi rõ chỉ mô tả, không có p; chưa có dòng `real_seed1` thì p hiện "chưa có, chờ lần chạy thật"; chưa có thư mục thì hiện trạng thái chờ |
 | `/results/rq1` | Kết quả: RQ1 | xem dưới |
-| `/results/walkforward` | Kết quả: chuỗi ngoài mẫu | chưa có kết quả (cần đóng băng rồi chạy thật) |
+| `/results/walkforward` | Kết quả: chuỗi ngoài mẫu | đường vốn và Sharpe của lần chạy thật qua 7 cửa sổ, xem dưới |
 | `/thesis` | Luận văn (PDF) | kích thước và giờ sửa của hai tệp `docs/thesis/Thesis.pdf` (bản chính) và `docs/thesis/Thesis_noDSR.pdf` (bản không DSR), khung `<object>` nhúng bản chính (85vh), nút "Mở toàn màn hình" (tab mới, cách chắc chắn trên điện thoại) và "Tải về"; thiếu tệp thì hiện "chưa có bản PDF". Thư mục lấy từ `app.state.thesis_dir` (tham số `thesis_dir` của `create_app`, mặc định `docs/thesis/`) |
 | `/thesis/pdf?version=main\|nodsr` | (tệp) | `FileResponse`, `application/pdf`, `Content-Disposition: inline`, `Cache-Control: no-cache` |
 | `/thesis/download?version=main\|nodsr` | (tệp) | như trên nhưng `attachment`, tên `NguyenTrungAnh_Thesis.pdf` / `NguyenTrungAnh_Thesis_noDSR.pdf`. Chỉ hai tệp cố định qua từ điển `thesis.PDF_VERSIONS`; `version` lạ hoặc tệp thiếu → 404, không nhận đường dẫn từ người dùng |
@@ -173,6 +173,13 @@ Mục nào thiếu tệp kết quả hiện trạng thái chờ (chữ "chưa c�
 
 **Trang `/results/placebo`** có cùng dòng sức khoẻ vòng phản hồi, tính trên các dòng `mode = placebo` của `results/walkforward/llm_mcts/runs.csv` (`placebo.read_feedback`, khoá `WalkForward.RUN_KEY`).
 
+**Trang `/results/walkforward`** đọc các dòng `mode = real` trong `returns.csv` của sáu cấu hình đã chốt dưới `results/walkforward/`. Lần chạy dùng cấu hình đóng băng, qua 7 cửa sổ và 877 ngày ngoài mẫu (2022-07 → 2025-12).
+
+1. Ô chỉ số chính ghi Sharpe của LLM + MCTS seed 1 dùng trong kiểm định placebo, kèm Sharpe của chuỗi lợi suất trung bình 5 seed để mô tả. Liên kết tới trang RQ2 để xem giá trị p và trang RQ1 để xem so sánh kèm khoảng tin cậy bootstrap.
+2. Hình 4.4 (chính) vẽ vốn bằng 1 cộng tổng lợi suất ngày tích luỹ. Hai đường LLM + MCTS (seed 1 và trung bình 5 seed) được tô đậm, các cấu hình còn lại dùng chuỗi lợi suất trung bình theo ngày hoặc chuỗi của seed duy nhất. Chú giải ghi Sharpe từng đường và vạch dọc đánh dấu ngày đầu cửa sổ 2–7.
+3. Bảng 4.8 (phụ) ghi trung bình Sharpe năm của từng seed theo cửa sổ. Cột cả chuỗi ghi Sharpe của chuỗi lợi suất trung bình theo ngày, kèm sụt giảm lớn nhất tính theo phần trăm vốn ban đầu. Bảng nhỏ ghi Sharpe cả chuỗi của từng seed LLM + MCTS.
+4. Thiếu tệp kết quả thì hiện trạng thái chờ và lệnh `main.py walkforward real` rồi `main.py walkforward summary`.
+
 **Trạng thái ô Hình 3.1:** ô tĩnh giữ trạng thái viết trong `NODES`; ba ô so sánh lấy từ cùng phép kiểm tệp của `availability()` (`pipeline.derived_states`): bài cài tín hiệu = Xong khi có `detection_thresholds.csv`; RQ1 = Đang làm khi có `primary_tests.csv` mà chưa có `comparison.csv`, Xong khi có cả hai; placebo = Đang làm khi có các bộ placebo, Xong khi có thêm dòng `real_seed1` (khoá `placebo_real`). Chưa có tệp nào thì Chưa làm.
 
 **Vai trò của chỉ số** (người dùng yêu cầu 2026-10-30):
@@ -185,7 +192,7 @@ Mục nào thiếu tệp kết quả hiện trạng thái chờ (chữ "chưa c�
 | RQ2: bài cài tín hiệu | ngưỡng phát hiện theo A của LLM + MCTS ở 100.000 (Bảng 4.2) | tỷ lệ tìm lại gần theo A × IC kèm Wilson và p Fisher (Bảng 4.3, Hình 4.1) | độ đông và p ADF của A (Bảng 4.1) |
 | RQ2: placebo | p-value: tỷ lệ bộ placebo có Sharpe ngoài mẫu ≥ lần thật | phân bố Sharpe các bộ placebo | — |
 | RQ1 | bốn p Fisher hai phía chỉnh Holm (Bảng 4.4) | tỷ lệ tìm lại gần theo ngân sách (Hình 4.3); lần đầu chạm A (Bảng 4.6); Sharpe walk-forward và chênh so với LLM + MCTS (Bảng 4.7) | A trong / ngoài vùng blueprint và số cách điền (Bảng 4.5) |
-| Chuỗi ngoài mẫu | Sharpe năm của chuỗi 2022-07 → 2025-12 | Sharpe từng cửa sổ, sụt giảm lớn nhất | — |
+| Chuỗi ngoài mẫu | Sharpe năm của LLM + MCTS seed 1 trên chuỗi 2022-07 → 2025-12 (Hình 4.4 kèm đường vốn) | Sharpe từng cửa sổ và cả chuỗi, sụt giảm lớn nhất (Bảng 4.8), Sharpe cả chuỗi theo seed | — |
 
 **Nội dung chữ** (đoạn mở, chú thích, câu đọc kết quả, trạng thái từng chương) nằm trong một module Python của `web/` như `web/pipeline.py`; số liệu luôn tính từ tệp kết quả. Web không đọc `docs/`.
 
