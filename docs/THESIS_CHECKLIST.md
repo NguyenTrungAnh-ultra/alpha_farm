@@ -38,17 +38,17 @@ Mỗi yêu cầu của [hướng dẫn LVTN 2026-27](THESIS_GUIDE.md) một dòn
 | Viết bằng LaTeX theo mẫu `Sample_Thesis_Tex_format_2026` | Nội dung | — | ✅ | `thesis/Thesis.tex` |
 | Abstract một trang | Nội dung | — | ✅ | trang 3 của PDF |
 | Acknowledgement một trang | Nội dung | — | ✅ | mới 2 câu; người dùng viết thêm nếu muốn |
-| Introduction: bối cảnh, vấn đề, mục đích, kết quả kỳ vọng, cấu trúc luận văn | Nội dung | — | 🔧 | chương 1, mục 1.1–1.5; kiểm lại 2026-12-14: chưa có câu / mục kết quả kỳ vọng (bài 90 điểm có mục "Expected Findings"); [so với bài 90 điểm](log/2026-12_PEER_THESIS_COMPARISON.md) |
-| Literature review là chương riêng, nêu gap dẫn tới đề tài | Nội dung | — | ✅ | chương 2, mục 2.5; mỏng: 3 trang so với 13 trang ở bài 90 điểm ([so với bài 90 điểm](log/2026-12_PEER_THESIS_COMPARISON.md)) |
-| Nền tảng toán / background | Nội dung | — | 🔧 | slide 2026 liệt kê "Mathematical Foundation/Background" thành mục riêng; luận văn chưa có chương này, đang gộp vào chương 3 (hướng dẫn cho phép); công thức UCT, sai số chuẩn Sharpe, phép Fisher, stationary bootstrap chưa viết tường minh |
+| Introduction: bối cảnh, vấn đề, mục đích, kết quả kỳ vọng, cấu trúc luận văn | Nội dung | — | ✅ | chương 1 (6 trang), có mục Research Objectives, Expected Findings (lấy từ proposal), Thesis Structure; bản nháp Codex 2026-12-14, người dùng viết lại; [so với bài 90 điểm](log/2026-12_PEER_THESIS_COMPARISON.md) |
+| Literature review là chương riêng, nêu gap dẫn tới đề tài | Nội dung | — | ✅ | chương 2, 16 trang (2026-12-14), 7 mục, có mục Limitations of Existing Studies, trích đủ 31 tài liệu; trước đó 3 trang so với 13 ở bài 90 điểm ([so với bài 90 điểm](log/2026-12_PEER_THESIS_COMPARISON.md)) |
+| Nền tảng toán / background | Nội dung | — | ✅ | chương 3 Mathematical Background (2026-12-14): 31 trang, 99 phương trình đánh số (bản không DSR 94), định nghĩa → công thức → ví dụ số; công thức theo code (Claude soát backtest, khuôn, UCT, Sharpe, Fisher, Wilson, Holm, bootstrap, PSR/DSR) |
 | Methodology | Nội dung | — | ✅ | chương 3 |
 | Results: dữ liệu, cách vận hành model, kết quả, quan sát | Nội dung | — | ✅ | chương 4 |
 | Discussion and conclusion, có hạn chế | Nội dung | — | ✅ | chương 5–6 |
-| Ý nghĩa, tác động, khả năng ứng dụng (tiêu chí chấm 6, 10 điểm) | Nội dung | — | chưa | kiểm 2026-12-14: chưa có mục hay câu "implications"; bài 90 điểm có mục riêng; [so với bài 90 điểm](log/2026-12_PEER_THESIS_COMPARISON.md) |
+| Ý nghĩa, tác động, khả năng ứng dụng (tiêu chí chấm 6, 10 điểm) | Nội dung | — | ✅ | 2026-12-14: mục 6.4 Implications (người làm thực tế, người nghiên cứu, thị trường phái sinh VN, đa dạng hoá là giả thuyết) và mục 7.3; trước đó chưa có; [so với bài 90 điểm](log/2026-12_PEER_THESIS_COMPARISON.md) |
 | References chỉ gồm tài liệu có trích dẫn | Nội dung | — | ✅ | kiểm 2026-11-03: 0 mục thừa, 0 mục thiếu |
 | Appendix có mã QR dẫn tới code | Nội dung | — | ✅ | phụ lục A; QR trỏ repo GitHub công khai, xem dòng "Repo công khai khớp bản nộp" |
 | Ngày trên bìa đúng tháng nộp | Nội dung | 2027-01-20 | chưa | đang ghi tạm "November 2026" (`\thesisdate`); nộp 20/01/2027 nên phải là "January 2027" |
-| Chọn một bản nộp: có hay không có DSR | Nội dung | 2027-01-20 | ⏸️ | khoa nhận 01 file; `Thesis.pdf` và `Thesis_noDSR.pdf` đều 50 trang |
+| Chọn một bản nộp: có hay không có DSR | Nội dung | 2027-01-20 | ⏸️ | khoa nhận 01 file; `Thesis.pdf` 102 trang, `Thesis_noDSR.pdf` 101 trang (2026-12-14) |
 
 ## Trước khi nộp
 

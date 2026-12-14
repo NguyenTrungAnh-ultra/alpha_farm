@@ -19,3 +19,9 @@ Tiêu chí do Claude đặt, gắn với thang chấm 100 điểm của khoa ([T
 | Kết quả so với mục tiêu (4: 20đ) | kết quả có trả lời mục tiêu đã nêu | kết quả mô tả, khớp mục tiêu | kết quả âm; chỉ đạt điểm nếu mục tiêu được nêu là "đánh giá" chứ không phải "tìm alpha thắng" |
 
 Kết luận (Claude, chưa ai chốt): bài mình mạnh hơn ở phương pháp đánh giá và tái lập, yếu hơn ở phần khoa chấm nhiều điểm cho "hiểu vấn đề" và trình bày: literature review mỏng, thiếu chương nền tảng toán, thiếu kết quả kỳ vọng và mục ý nghĩa ứng dụng, văn khó đọc. Các việc sửa ghi ở [THESIS_CHECKLIST](../THESIS_CHECKLIST.md).
+
+## 2026-12-14: lượt nâng thứ nhất
+
+- Codex (gpt-6.2-sol, effort high) viết chương 1–4, 6, 7 theo brief; Claude soát công thức với code (sizing, ký quỹ, ví dụ chạy xuyên suốt tính lại tay đúng tới đồng, UCT max, Sharpe ddof 0, Fisher hai phía, Wilson, Holm, bootstrap, PSR/DSR), không có số thực nghiệm mới ngoài chương toán (ví dụ đồ chơi có nhãn), bỏ mẹo font cmsy6 của Codex vì build trên máy có mạng tự tải được.
+- Đo lại: 102 trang (không DSR 101); Introduction 6, Literature Review 16, Mathematical Background 31, Methodology 10, Results 9, Discussion 6, Conclusion 3; 99 phương trình đánh số (không DSR 94); 31/31 tài liệu được trích; không còn "??"; overfull chỉ 3 ô ở trang chữ ký như trước.
+- Còn: chương Results (9 trang, mục tiêu ≥ 15) chờ đưa số mới vào RESULTS; văn do máy viết, người dùng phải viết lại (Turnitin AI < 20 %).
