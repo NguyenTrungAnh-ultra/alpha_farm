@@ -141,10 +141,16 @@ Chốt 2026-12-22, **trước khi chạy** (người dùng duyệt, đề xuất
 ```powershell
 New-Item -ItemType Directory results/planted_rq1_ext
 Copy-Item results/planted_rq1/calibration.json, results/planted_rq1/planted_formulas.json, results/planted_rq1/segments.json results/planted_rq1_ext/
-.venv/Scripts/python.exe main.py rq1 search --out-dir results/planted_rq1_ext --blueprints results/blueprint_sets/20261031_rq1/blueprints.json --configs llm_mcts mcts_only --formula-names A1 A2 --ics 0.1 --seeds (11..50) --workers 6
+foreach ($s in 11,21,31,41) { .venv/Scripts/python.exe main.py rq1 search --out-dir results/planted_rq1_ext --blueprints results/blueprint_sets/20261031_rq1/blueprints.json --configs llm_mcts mcts_only --formula-names A1 A2 --ics 0.1 --seeds ($s..($s+9)) --workers 6 }
 ```
 
-Chạy lại đúng dòng cuối để tiếp phần dở. `segments.json` chép sang khiến lệnh tự dừng nếu cách chia đoạn khác lần đầu.
+Chạy lại đúng dòng cuối để tiếp phần dở. Chia 4 khối 10 seed (2026-12-22, trước khi chạy; người dùng báo có thể dừng giữa chừng) để hai cấu hình luôn có số lượt gần bằng nhau; 240 lượt không đổi.
+
+**Dừng và chạy tiếp:**
+- Dừng bằng Ctrl+C ở cửa sổ đang chạy. Lượt đã xong nằm trong `runs.csv`; tối đa 6 lượt đang dở phải chạy lại từ đầu. Seed đã định nên việc dừng không chọn lọc kết quả.
+- ⛔ Tắt Ollama trước Python: mất kết nối thì lượt đó vẫn chạy hết bằng blueprint ban đầu và ghi là xong (`feedback` có `error` = `connection`).
+- Tạm dừng không phải dừng sớm, miễn chưa xem tỉ lệ tìm lại. Nếu bỏ hẳn trước 240 lượt thì báo là chưa đủ, chỉ mô tả, không kiểm định.
+- Seed ngoài 11–50 chỉ thêm được nếu chốt trước khi xem tỉ lệ. `segments.json` chép sang khiến lệnh tự dừng nếu cách chia đoạn khác lần đầu.
 
 ## Ngoài phạm vi
 

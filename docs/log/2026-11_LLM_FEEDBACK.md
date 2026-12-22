@@ -97,3 +97,11 @@ Năm cấu hình còn lại xong 22:12 (MCTS không LLM 18:26 → 20:52, tìm ng
 ## 2026-11-03 — bản nháp luận văn
 
 Viết `docs/thesis/Thesis.tex` (tiếng Anh, mẫu khoa) từ RESULTS / design; hình vẽ lại từ `results/` bằng `docs/thesis/make_figures.py` (số kiểm khớp RESULTS). Các câu RQ1 sai sau review (A ngoài vùng, chia đoạn như cửa sổ 1, LLM tới A sớm hơn) viết theo bản đúng trong luận văn; tài liệu RESULTS / LLM_FEEDBACK / PLANTED_SIGNAL / web vẫn chưa sửa (nợ). Trích dẫn mới kiểm trên arXiv / danh mục thư viện: Glasserman & Lin, Lopez-Lira & Tang, Politis & Romano, Holm, Ledoit & Wolf (bản Memmel 2003 chỉ thấy qua trích dẫn thứ cấp nên không dùng). Web có trang `/thesis` xem và tải PDF.
+
+## 2026-12-22 — chạy bổ sung 40 seed A1, A2: kiểm trước khi chạy
+
+Tiêu chí và lệnh: [LLM_FEEDBACK](../design/LLM_FEEDBACK.md#chạy-bổ-sung-40-seed-mới-cho-a1-và-a2). Người dùng đồng ý chạy, báo có thể dừng giữa chừng rồi chạy tiếp, và nghi đã lỡ xoá model.
+
+- Ollama 0.40.0. `ollama list` có hai dòng `qwen3.5:4b`, ID `3c3adf637187` và `96f38c742e0a`: cùng một manifest `qwen3.5/4b`, ghi 2026-10-31 15:58 lúc Ollama đổi định dạng (`local compat GGUF migration` trong log), trước bộ blueprint RQ1 (20:46 cùng ngày).
+- Không bị xoá hay tải lại: log server từ 2026-10-28 không có lệnh `/api/delete`, `/api/pull`; ba blob trọng số (`81fb60c7…`, `d324d8d0…`, `db3830bf…`) có SHA-256 khớp tên.
+- Model dẫn xuất `alpha_farm_qwen3_5_4b` được lệnh chạy tạo lại từ `Modelfile` mỗi lần khởi động, như lần đầu.
