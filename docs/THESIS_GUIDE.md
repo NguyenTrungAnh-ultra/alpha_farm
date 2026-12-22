@@ -21,7 +21,6 @@ Lịch mới: nộp proposal trước 23:59 ngày 09/10/2026, nộp thesis 20/01
 | 10–14/10/2026 | BM Toán duyệt proposal; chỉ báo riêng SV nào cần sửa | Duyệt đến 13/10/2025 |
 | 14/10/2026 – 20/01/2027 | Thực hiện luận văn (14 tuần) | 13/10/2025 – 17/01/2026 |
 | Trước 23:59 20/01/2027 | Nộp file thesis có chữ ký điện tử của SV và GVHD qua ma@hcmiu.edu.vn, cc GVHD | 18/01/2026 |
-| 04–16/01/2027 | Tuần thi cuối kỳ, ngay trước hạn nộp thesis (xem lịch thi cá nhân trên Edusoft) | Không nhắc |
 | Trước 15/02/2027 | Nộp **03 bản giấy** (ngoài file điện tử) | Không nhắc |
 | 17–23/02/2027 | Bảo vệ luận văn | 28–31/01/2026, trước Tết |
 | 14/03/2027 | Nộp một bản cuối có chữ ký (bìa cứng màu xanh, chữ mạ vàng) và một file thesis cho thư viện IU | "Sau Tết" |
