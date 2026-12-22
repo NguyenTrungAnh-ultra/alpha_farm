@@ -15,7 +15,7 @@ Mỗi yêu cầu của [hướng dẫn LVTN 2026-27](THESIS_GUIDE.md) một dòn
 | Gửi proposal qua ma@hcmiu.edu.vn, cc GVHD | Mốc khoa | 2026-10-09 | ✅ | người dùng xác nhận 2026-11-03 |
 | BM duyệt proposal (không nhận góp ý sau 14/10 = được duyệt) | Mốc khoa | 2026-10-14 | ✅ | người dùng xác nhận 2026-11-03 |
 | Thực hiện luận văn (14 tuần) | Mốc khoa | 2026-10-14 → 2027-01-20 | 🔧 | bản nháp đủ chương 2026-11-03 |
-| Nộp file thesis có chữ ký điện tử SV và GVHD qua ma@hcmiu.edu.vn | Mốc khoa | 2027-01-20 | chưa | slide 2026 ghi "01 file": chỉ nộp một trong hai bản (có / không có DSR) |
+| Nộp file thesis có chữ ký điện tử SV và GVHD qua ma@hcmiu.edu.vn | Mốc khoa | 2027-01-20 | chưa | slide 2026 ghi "01 file"; nộp bản không DSR (`thesis/Thesis_noDSR.pdf`) |
 | Nộp 03 bản giấy | Mốc khoa | 2027-02-14 | chưa | file kế hoạch sửa 2026-12-18 ghi "03 bản giấy trước 15/02/2027"; 14/02 là Chủ nhật sau Tết, nên nộp trước Tết; nơi nộp và kiểu bìa chưa rõ, hỏi BM Toán |
 | Bảo vệ luận văn (thuyết trình ≤ 15 phút) | Mốc khoa | 2027-02-17 → 2027-02-23 | chưa | |
 | Nộp bản cứng bìa mạ vàng và cam kết cho thư viện | Mốc khoa | 2027-03-14 | chưa | slide 2026: một bản cuối có chữ ký, bìa cứng màu xanh chữ mạ vàng, kèm một file thesis cho thư viện IU; mẫu "Format Gold version", "Thesis Submission Commitment" |
@@ -47,7 +47,7 @@ Mỗi yêu cầu của [hướng dẫn LVTN 2026-27](THESIS_GUIDE.md) một dòn
 | References chỉ gồm tài liệu có trích dẫn | Nội dung | — | ✅ | kiểm 2026-11-03: 0 mục thừa, 0 mục thiếu |
 | Appendix có mã QR dẫn tới code | Nội dung | — | ✅ | phụ lục A; QR trỏ repo GitHub công khai, xem dòng "Repo công khai khớp bản nộp" |
 | Ngày trên bìa đúng tháng nộp | Nội dung | 2027-01-20 | chưa | đang ghi tạm "November 2026" (`\thesisdate`); nộp 20/01/2027 nên phải là "January 2027" |
-| Chọn một bản nộp: có hay không có DSR | Nội dung | 2027-01-20 | ⏸️ | khoa nhận 01 file; `Thesis.pdf` và `Thesis_noDSR.pdf` đều 50 trang |
+| Chọn một bản nộp: có hay không có DSR | Nội dung | 2027-01-20 | ✅ | người dùng chốt 2026-12-22: nộp bản không DSR, `thesis/Thesis_noDSR.pdf` |
 
 ## Trước khi nộp
 
@@ -62,5 +62,5 @@ Hạn ở mục này và mục Bảo vệ là đề xuất của Claude (2026-11
 | Turnitin: AI writing < 20 % (BM khuyến nghị ≤ 15 %) | Trước khi nộp | 2027-01-15 | ⛔ | rủi ro cao: văn bản hiện do AI soạn; phải tự viết lại trước khi kiểm |
 | Chữ ký điện tử SV và GVHD trên bản nộp | Trước khi nộp | 2027-01-20 | chưa | |
 | Repo công khai khớp bản nộp (QR phụ lục A) | Trước khi nộp | 2027-01-20 | 🔧 | 2026-12-14: đã push bằng tài khoản NguyenTrungAnh-ultra (đăng nhập mã thiết bị), `origin/main` = `06a4194`; push lại lần cuối trước khi nộp |
-| Slide bảo vệ (mẫu slide LaTeX của khoa) | Bảo vệ | 2027-02-10 | chưa | |
+| Slide bảo vệ (mẫu slide LaTeX của khoa) | Bảo vệ | 2027-02-10 | 🔧 | bản nháp 2026-12-22: `thesis/Slides.pdf` (13 trang chính, 8 trang dự phòng), lời nói ở `Slides_notes.pdf` (≈ 13 phút 30 giây); người dùng chưa đọc, cần viết lại lời nói bằng lời của mình |
 | Tập thuyết trình ≤ 15 phút và trả lời câu hỏi | Bảo vệ | 2027-02-16 | chưa | tiêu chí 7: 15 điểm |
