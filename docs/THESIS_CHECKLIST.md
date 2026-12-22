@@ -16,7 +16,7 @@ Mỗi yêu cầu của [hướng dẫn LVTN 2026-27](THESIS_GUIDE.md) một dòn
 | BM duyệt proposal (không nhận góp ý sau 14/10 = được duyệt) | Mốc khoa | 2026-10-14 | ✅ | người dùng xác nhận 2026-11-03 |
 | Thực hiện luận văn (14 tuần) | Mốc khoa | 2026-10-14 → 2027-01-20 | 🔧 | bản nháp đủ chương 2026-11-03 |
 | Nộp file thesis có chữ ký điện tử SV và GVHD qua ma@hcmiu.edu.vn | Mốc khoa | 2027-01-20 | chưa | slide 2026 ghi "01 file": chỉ nộp một trong hai bản (có / không có DSR) |
-| Nộp bản giấy | Mốc khoa | 2027-01-21 | chưa | slide 2026-09-26 ghi "Submit hard copies before 22/01/2027"; số bản, nơi nộp và kiểu bìa chưa rõ, hỏi BM Toán |
+| Nộp 03 bản giấy | Mốc khoa | 2027-02-14 | chưa | file kế hoạch sửa 2026-12-18 ghi "03 bản giấy trước 15/02/2027"; 14/02 là Chủ nhật sau Tết, nên nộp trước Tết; nơi nộp và kiểu bìa chưa rõ, hỏi BM Toán |
 | Bảo vệ luận văn (thuyết trình ≤ 15 phút) | Mốc khoa | 2027-02-17 → 2027-02-23 | chưa | |
 | Nộp bản cứng bìa mạ vàng và cam kết cho thư viện | Mốc khoa | 2027-03-14 | chưa | slide 2026: một bản cuối có chữ ký, bìa cứng màu xanh chữ mạ vàng, kèm một file thesis cho thư viện IU; mẫu "Format Gold version", "Thesis Submission Commitment" |
 
