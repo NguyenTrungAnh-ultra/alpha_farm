@@ -62,6 +62,6 @@ Hạn ở mục này và mục Bảo vệ là đề xuất của Claude (2026-11
 | Turnitin: trùng lặp < 20 % (BM khuyến nghị ≤ 15 %) | Trước khi nộp | 2027-01-15 | chưa | |
 | Turnitin: AI writing < 20 % (BM khuyến nghị ≤ 15 %) | Trước khi nộp | 2027-01-15 | ⛔ | rủi ro cao: văn bản hiện do AI soạn; phải tự viết lại trước khi kiểm |
 | Chữ ký điện tử SV và GVHD trên bản nộp | Trước khi nộp | 2027-01-20 | chưa | |
-| Repo công khai khớp bản nộp (QR phụ lục A) | Trước khi nộp | 2027-01-20 | 🔧 | 2026-12-14: đã push bằng tài khoản NguyenTrungAnh-ultra (đăng nhập mã thiết bị), `origin/main` = `06a4194`; push lại lần cuối trước khi nộp |
+| Repo công khai khớp bản nộp (QR phụ lục A) | Trước khi nộp | 2027-01-20 | 🔧 | 2026-12-14: đã push bằng tài khoản NguyenTrungAnh-ultra (đăng nhập mã thiết bị), `origin/main` = `06a4194`; 2026-12-22 thêm bộ blueprint đóng băng `20261031_rq1` (giữ nguyên byte, SHA-256 khớp `frozen.json`), chưa push; push lại lần cuối trước khi nộp |
 | Slide bảo vệ (mẫu slide LaTeX của khoa) | Bảo vệ | 2027-02-10 | 🔧 | bản nháp 2026-12-22: `thesis/Slides.pdf` (13 trang chính, 8 trang dự phòng), lời nói ở `Slides_notes.pdf` (≈ 13 phút 30 giây); người dùng chưa đọc, cần viết lại lời nói bằng lời của mình |
 | Tập thuyết trình ≤ 15 phút và trả lời câu hỏi | Bảo vệ | 2027-02-16 | chưa | tiêu chí 7: 15 điểm |
