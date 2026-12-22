@@ -59,7 +59,7 @@ Kiểm định chính của RQ2 là placebo; SPA không làm (quyết định �
 
 Hạn chế: 18 lần thử không độc lập (10 chuỗi của hai cấu hình MCTS chung bộ blueprint; ba cấu hình chỉ một chuỗi), nên N và phương sai chỉ là xấp xỉ.
 
-Hai cách viết trong luận văn (chọn một):
+Hai cách viết trong luận văn (bản nộp dùng câu **không DSR**, người dùng chốt 2026-12-22):
 - **Không DSR:** "Placebo chạy lại toàn bộ quy trình tìm kiếm trên dữ liệu không có tín hiệu, nên đã tính tới mọi lần thử bên trong quy trình; vì vậy luận văn dùng placebo thay cho các hiệu chỉnh đa kiểm định như SPA hay DSR. Cấu hình LLM không tìm (Sharpe 1.10) không có placebo, nên chỉ được báo để mô tả."
 - **Có DSR:** câu trên, thêm: "Với 18 chuỗi ngoài mẫu của sáu cấu hình, Sharpe lớn nhất kỳ vọng khi không có tín hiệu là 0.89 (năm); không chuỗi nào có DSR ≥ 0.95, kể cả LLM không tìm (DSR 0.65)."
 
