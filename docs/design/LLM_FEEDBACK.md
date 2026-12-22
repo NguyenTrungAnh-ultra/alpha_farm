@@ -44,7 +44,7 @@ Mỗi lượt (một cửa sổ walk-forward hoặc một lượt bài cài tín
 
 ## Bài cài tín hiệu cho RQ1
 
-- Cách chia cửa sổ 1, 10 seed mỗi ô, IC 0 / 0.05 / 0.1; IC 0 không cài gì nên dùng chung cho mọi A.
+- Cách chia mặc định của `Segments()`: học 2018-08-13 → 2019-12-31, kiểm định tới 2020-06-30, đánh giá tới 2020-12-31 (bản trước ghi nhầm "cửa sổ 1"; sửa 2026-12-22). 10 seed mỗi ô, IC 0 / 0.05 / 0.1; IC 0 không cài gì nên dùng chung cho mọi A.
 - **Bốn A:** 2 kinh điển, 2 lạ, kích thước khớp nhau; cách chọn ở [Quy tắc chốt trước khi chạy](#quy-tắc-chốt-trước-khi-chạy).
   - Mọi A phải biểu diễn được ở độ sâu 4 và không trùng nguyên văn blueprint nào.
   - Với mỗi A ghi trước khi chạy: A có nằm trong vùng của bộ blueprint ban đầu không (blueprint nào điền ra được A), và số cách điền của blueprint nhỏ nhất chứa A (độ khó tìm trong vùng). Blueprint chứa A cũ chỉ có 256 cách điền ⇒ gần như duyệt hết; A mới nên nằm ở chỗ tìm thật sự khó.
@@ -91,6 +91,60 @@ Thời gian máy, ước lại từ lượt đo 2026-10-31 ([RESULTS](../RESULTS
 | Chạy thật (3 cấu hình tìm × 35) | 105 | ≈ 2 giờ | ≈ 1,6 giờ + LLM không tìm |
 
 - LLM là nút cổ chai (Ollama xử lý từng yêu cầu một); CPU chạy chồng trong lúc chờ. **Tốt nhất ≈ 12 giờ; tệ nhất, không chồng ≈ 20 giờ.**
+
+## Chạy bổ sung: 40 seed mới cho A1 và A2
+
+Chốt 2026-12-22, **trước khi chạy** (người dùng duyệt, đề xuất của Claude). Lý do: ở 20 lượt mỗi bên, phép so chính chỉ có ≈ 21 % cơ hội phát hiện chênh 35 % so với 15 %; 7/20 so với 3/20 và 5/10 so với 0/10 không đủ để kết luận.
+
+Đây là phân tích **bổ sung**. Kết quả chính (4 phép Fisher, p Holm ≥ 0.94) giữ nguyên. A1, A2 và mốc 100.000 được chọn **sau khi** đã xem kết quả đầu, nên kết luận chỉ dựa trên seed mới.
+
+**Lượt chạy:** seed 11–50, `llm_mcts` và `mcts_only`, 100.000 vòng, cùng công thức, β, bộ blueprint, cách chia đoạn và mô hình như lần đầu. Đường Ollama trong code không đổi từ `6719dc9` (sau đó chỉ thêm client OpenAI).
+
+| | A1, IC 0.1 | A2, IC 0.1 | IC 0 |
+|---|---|---|---|
+| LLM + MCTS | 40 | 40 | 40 |
+| MCTS không LLM | 40 | 40 | 40 (lệnh luôn chạy kèm IC 0; chỉ mô tả) |
+
+**Thước đo:** tìm lại gần (\|Spearman\| ≥ 0.7 trong top-5) ở mốc 100.000.
+
+| | RQ1a: LLM có giúp tìm lại A quen thuộc? | RQ2b: hệ thống tìm lại được A nào? |
+|---|---|---|
+| So | LLM + MCTS với MCTS không LLM, gộp A1 + A2, 80 lượt mỗi bên | LLM + MCTS ở IC 0.1 với IC 0, riêng A1 và A2, 40 với 40 |
+| Phép thử | **một** phép Fisher hai phía, mức 0.05 | Fisher một phía, Holm trên 2 phép, mức 0.05 |
+| Báo kèm | chênh tỉ lệ, CI 95 % (Newcombe) | tỉ lệ, khoảng Wilson 95 % |
+| Đạt | "LLM giúp" nếu LLM cao hơn, "LLM cản" nếu thấp hơn | "tìm lại được ở IC 0.1" |
+| Không đạt | "không phát hiện chênh lệch", kèm CI để nói chênh lớn cỡ nào bị loại trừ; ⛔ "LLM không giúp" | "chưa cho thấy tìm lại được", kèm tỉ lệ |
+
+**Cơ hội đạt** (tính chính xác từ phân bố nhị thức, coi các lượt độc lập):
+
+| Phép | Tỉ lệ thật giả định | Cơ hội |
+|---|---|---|
+| RQ1a | 35 % so với 15 % / 30 % so với 15 % / 25 % so với 15 % | 80 % / 56 % / 29 % |
+| RQ2b, A2 | 50 %, báo nhầm 0–5 % | > 99 % |
+| RQ2b, A1 (mức 0.05 khi A2 đã đạt) | 20 %, báo nhầm 0 / 2,5 / 5 % | 92 % / 73 % / 54 % |
+
+**Quy tắc:**
+1. Chạy đủ 240 lượt rồi mới xem tỉ lệ tìm lại; không dừng sớm, không thêm seed sau khi xem. Kết quả ra sao cũng báo.
+2. Ô chết giữa chừng (không có dòng trong `runs.csv`) thì chạy lại đúng lệnh đó. Lượt rơi về blueprint ban đầu vẫn tính như bình thường, như lần đầu (3/90).
+3. Trước khi xem tỉ lệ tìm lại, đếm lượt rơi về trong cột `feedback` của `runs.csv`. Quá 12/120 (cùng ngưỡng 1/10 của lần chạy thử 2026-11-01) là lỗi kỹ thuật: dừng, hỏi người dùng, ghi lại rồi mới quyết.
+4. Mọi thứ khác chỉ mô tả, không đọc p: mốc khác, số gộp với seed 1–10, A3 / A4 ở IC 0, MCTS không LLM ở IC 0.
+5. `rq1 summary` in cả mốc 50.000 và Holm trên 2 phép; phép RQ1a ở đây là `p_two_sided` của dòng 100.000 / classical. Holm cho RQ2b tính riêng từ `checkpoints.csv`.
+
+**Giới hạn:** chỉ nói về hai tín hiệu quen thuộc ở IC 0.1, không nói về A lạ hay dữ liệu thật. Lượt cùng seed dùng chung một hoán vị (hai cấu hình, A1 / A2, IC 0), nên giả định độc lập của Fisher chỉ gần đúng.
+
+**Thời gian (ước, chưa đo):** ≈ 15 giờ với 6 worker: ≈ 12 giờ phần LLM (theo lần chạy thật, 35 lượt 3 giờ 37 phút), ≈ 2,5 giờ phần không LLM. Chạy chung hàng đợi Ollama với việc khác thì lâu hơn.
+
+**Trước khi chạy:**
+- Ghi `ollama --version` và mã ID của `qwen3.5:4b` trong `ollama list` vào log. ⛔ `ollama pull`. Nếu mô hình được tải lại sau 2026-10-31 thì dừng, hỏi: không còn chắc là cùng mô hình với lần đầu.
+- Không sửa code `strategy_workflows/`, `core_engine/`, `utilities/`, `llm_clients/`, `Modelfile` cho tới khi chạy xong.
+
+```powershell
+New-Item -ItemType Directory results/planted_rq1_ext
+Copy-Item results/planted_rq1/calibration.json, results/planted_rq1/planted_formulas.json, results/planted_rq1/segments.json results/planted_rq1_ext/
+.venv/Scripts/python.exe main.py rq1 search --out-dir results/planted_rq1_ext --blueprints results/blueprint_sets/20261031_rq1/blueprints.json --configs llm_mcts mcts_only --formula-names A1 A2 --ics 0.1 --seeds (11..50) --workers 6
+```
+
+Chạy lại đúng dòng cuối để tiếp phần dở. `segments.json` chép sang khiến lệnh tự dừng nếu cách chia đoạn khác lần đầu.
 
 ## Ngoài phạm vi
 

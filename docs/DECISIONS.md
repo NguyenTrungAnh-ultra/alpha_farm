@@ -28,6 +28,7 @@ Mỗi quyết định một dòng, bản hiện hành: đổi ý thì sửa đú
 | LLM chính chạy máy (Ollama); gỡ code DeepSeek / Gemini, bỏ `token.txt`, `cookies.txt`, `api.txt`. Ngoại lệ 2026-12-13: OpenAI `gpt-4.1-2025-04-14` cho walk-forward bổ sung (dòng dưới), khoá chỉ trong `.env` | 2026-10-28 / 2026-12-13 | người dùng | luận văn ghi rõ mô hình local; ngoại lệ để trả lời "LLM có quá yếu không" |
 | Walk-forward bổ sung: `gpt-4.1-2025-04-14` thay LLM ở **vòng phản hồi** (giữ 20 blueprint qwen `20261031_rq1`, ngân sách, seed, đường chọn top-5); chạy thật 5 seed × 7 cửa sổ, không placebo, `results/walkforward_gpt41/`, đóng băng riêng; trần chi phí $2.5; kết quả ra sao cũng báo, là phần bổ sung, không thay hệ thống chính; lưu kết quả, phân tích sau. Code lần này do Codex (gpt-6.2-sol) viết | 2026-12-13 | người dùng | điểm cắt 06/2024 ⇒ cửa sổ 5–7 sạch; OpenAI tắt snapshot 2027-01-14 nên phải chạy và lưu prompt / reply trước đó; tài khoản ≈ $3 |
 | Tệp nháp cũ vào `archive/` | 2026-10-13 | người dùng | |
+| Chạy bổ sung bài cài tín hiệu: seed 11–50, A1 + A2, IC 0 / 0.1, `llm_mcts` và `mcts_only` (240 lượt); RQ1a một phép Fisher hai phía ở mốc 100.000, RQ2b Fisher một phía + Holm cho A1, A2; kết luận chỉ trên seed mới, kết quả chính giữ nguyên, ra sao cũng báo. Tiêu chí chốt trước khi chạy: [LLM_FEEDBACK](design/LLM_FEEDBACK.md#chạy-bổ-sung-40-seed-mới-cho-a1-và-a2) | 2026-12-22 | người dùng (đề xuất của Claude) | 20 lượt mỗi bên chỉ có ≈ 21 % cơ hội phát hiện chênh 35 % / 15 %; giữ mô hình 4B vì đổi mô hình là đổi hệ thống |
 
 ## Reward và chọn ứng viên
 
