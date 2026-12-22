@@ -158,6 +158,9 @@ Từ `summary.csv`, chỉ để mô tả.
 | A4 | 0.11 / 0.24 / 0.26 | 0.10 / 0.18 / 0.17 | 0.16 / 0.15 / 0.36 |
 
 - **Khoảng Wilson 95 % của tỉ lệ tìm lại gần** (%): 0/10 [0, 28]; 1/10 [2, 40]; 2/10 [6, 51]; 3/10 [11, 60]; 4/10 [17, 69]; 5/10 [24, 76]; 3/20 [5, 36]; 7/20 [18, 57].
+- **Độ nhạy theo ngưỡng** (gộp A1 + A2, IC 0.1, 100.000 vòng, /20; tính lại 2026-12-22 từ `checkpoints.csv`; LLM + MCTS / MCTS không LLM / ngẫu nhiên): ngưỡng 0.7: 7 / 3 / 4; 0.8: 3 / 2 / 3; 0.9: 1 / 0 / 3. Riêng A2 của LLM + MCTS: 5 → 1 → 0 trên 10.
+- **Độ đa dạng bảng xếp hạng** (trung vị số biểu thức khác nhau trong top 100, mỗi lượt chạy đếm một lần, 90 lượt mỗi cấu hình, 10.000 → 100.000 vòng): LLM + MCTS 96 → 86; MCTS không LLM 96 → 30.5; tìm ngẫu nhiên 96 → 97.
+- **Độ đông của A trên đoạn tìm RQ1** (`planted_formulas.json`, 10.000 công thức ngẫu nhiên): A1 0.21 %, A2 0.17 %, A3 0.30 %, A4 0.36 %. Khác bảng ở mục "Độ đông của công thức cài" vì bảng đó dùng đoạn tìm dài hơn (tới 2022-06).
 
 ## Soát lại sau review Codex (2026-12-12)
 

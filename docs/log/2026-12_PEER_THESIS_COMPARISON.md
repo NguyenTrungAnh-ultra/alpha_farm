@@ -25,3 +25,9 @@ Kết luận (Claude, chưa ai chốt): bài mình mạnh hơn ở phương phá
 - Codex (gpt-6.2-sol, effort high) viết chương 1–4, 6, 7 theo brief; Claude soát công thức với code (sizing, ký quỹ, ví dụ chạy xuyên suốt tính lại tay đúng tới đồng, UCT max, Sharpe ddof 0, Fisher hai phía, Wilson, Holm, bootstrap, PSR/DSR), không có số thực nghiệm mới ngoài chương toán (ví dụ đồ chơi có nhãn), bỏ mẹo font cmsy6 của Codex vì build trên máy có mạng tự tải được.
 - Đo lại: 102 trang (không DSR 101); Introduction 6, Literature Review 16, Mathematical Background 31, Methodology 10, Results 9, Discussion 6, Conclusion 3; 99 phương trình đánh số (không DSR 94); 31/31 tài liệu được trích; không còn "??"; overfull chỉ 3 ô ở trang chữ ký như trước.
 - Còn: chương Results (9 trang, mục tiêu ≥ 15) chờ đưa số mới vào RESULTS; văn do máy viết, người dùng phải viết lại (Turnitin AI < 20 %).
+
+## 2026-12-22: chương Results
+
+- Codex (`gpt-6.1-sol`, effort high) viết lại chương 5: 9 → 27 trang, 16 bảng, 6 hình. Cả luận văn 122 trang (không DSR 120); ngoài chương 5 không đổi chữ nào.
+- Claude soát: mọi số có trong RESULTS hoặc bản cũ; từng dòng bảng mới khớp RESULTS; không mất nhãn, không "??"; xem từng trang in. Sửa hai chỗ: câu "các cấu hình tìm kiếm gần 0 trong 2023" sai với MCTS không LLM (−1.12); trung vị độ đa dạng 95 → 30 (đếm lặp lượt IC 0 bốn lần, cắt phần lẻ) thành 96 → 30.5.
+- Điểm yếu còn lại: câu rào đón ("does not establish…") lặp lại ở nhiều đoạn, nên cắt bớt khi viết lại.

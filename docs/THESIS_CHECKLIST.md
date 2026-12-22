@@ -42,13 +42,13 @@ Mỗi yêu cầu của [hướng dẫn LVTN 2026-27](THESIS_GUIDE.md) một dòn
 | Literature review là chương riêng, nêu gap dẫn tới đề tài | Nội dung | — | ✅ | chương 2, 16 trang (2026-12-14), 7 mục, có mục Limitations of Existing Studies, trích đủ 31 tài liệu; trước đó 3 trang so với 13 ở bài 90 điểm ([so với bài 90 điểm](log/2026-12_PEER_THESIS_COMPARISON.md)) |
 | Nền tảng toán / background | Nội dung | — | ✅ | chương 3 Mathematical Background (2026-12-14): 31 trang, 99 phương trình đánh số (bản không DSR 94), định nghĩa → công thức → ví dụ số; công thức theo code (Claude soát backtest, khuôn, UCT, Sharpe, Fisher, Wilson, Holm, bootstrap, PSR/DSR) |
 | Methodology | Nội dung | — | ✅ | chương 3 |
-| Results: dữ liệu, cách vận hành model, kết quả, quan sát | Nội dung | — | ✅ | chương 4 |
+| Results: dữ liệu, cách vận hành model, kết quả, quan sát | Nội dung | — | ✅ | chương 4 (dữ liệu, vận hành), chương 5 (27 trang, 16 bảng, 6 hình) |
 | Discussion and conclusion, có hạn chế | Nội dung | — | ✅ | chương 5–6 |
 | Ý nghĩa, tác động, khả năng ứng dụng (tiêu chí chấm 6, 10 điểm) | Nội dung | — | ✅ | 2026-12-14: mục 6.4 Implications (người làm thực tế, người nghiên cứu, thị trường phái sinh VN, đa dạng hoá là giả thuyết) và mục 7.3; trước đó chưa có; [so với bài 90 điểm](log/2026-12_PEER_THESIS_COMPARISON.md) |
 | References chỉ gồm tài liệu có trích dẫn | Nội dung | — | ✅ | kiểm 2026-11-03: 0 mục thừa, 0 mục thiếu |
 | Appendix có mã QR dẫn tới code | Nội dung | — | ✅ | phụ lục A; QR trỏ repo GitHub công khai, xem dòng "Repo công khai khớp bản nộp" |
 | Ngày trên bìa đúng tháng nộp | Nội dung | 2027-01-20 | ✅ | "January 2027" (`\thesisdate`), sửa 2026-12-14 |
-| Chọn một bản nộp: có hay không có DSR | Nội dung | 2027-01-20 | ✅ | người dùng chốt 2026-12-22: nộp bản không DSR, `thesis/Thesis_noDSR.pdf` (101 trang) |
+| Chọn một bản nộp: có hay không có DSR | Nội dung | 2027-01-20 | ✅ | người dùng chốt 2026-12-22: nộp bản không DSR, `thesis/Thesis_noDSR.pdf` (120 trang) |
 
 ## Trước khi nộp
 
