@@ -1,0 +1,615 @@
+% Defence slides, 15 minutes at most. Base: the department's sample slide (beamer, Boadilla).
+% Build: tectonic Slides.tex (projector) and tectonic Slides_notes.tex (same slides + speaker notes).
+% Every number comes from docs/RESULTS.md / Thesis.tex; the charts are drawn here from those numbers.
+\documentclass[11pt,aspectratio=169]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16,squarelegend/.style={legend image code/.code={\fill[##1] (0cm,-0.08cm) rectangle (0.22cm,0.14cm);}}}
+\usetikzlibrary{positioning,arrows.meta}
+\tikzset{box/.style={draw=navy!50, rounded corners=2pt, align=center, font=\small, minimum height=1.35cm, text width=2.75cm, fill=#1}}
+\usepackage{qrcode}
+\usepackage{appendixnumberbeamer}
+
+\mode<presentation>{\usetheme{Boadilla}}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+
+% Same colours as the thesis figures: one colour per configuration everywhere.
+\definecolor{navy}{HTML}{17365D}
+\definecolor{cLLM}{HTML}{2A78D6}
+\definecolor{cMCTS}{HTML}{EB6834}
+\definecolor{cRand}{HTML}{7A7A76}
+\definecolor{cPlacebo}{HTML}{B5B4AF}
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{muted}{HTML}{52514E}
+\definecolor{grid}{HTML}{E4E3DF}
+\definecolor{cTrain}{HTML}{9DB9E0}
+\definecolor{cVal}{HTML}{F2B494}
+\definecolor{cEval}{HTML}{5FBB8F}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{frametitle}{fg=navy,bg=white}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamercolor{title}{fg=navy,bg=white}
+\setbeamerfont{title}{series=\bfseries,size=\Large}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\src}[1]{{\footnotesize\color{muted}#1}}
+
+% Speaker notes: \say{time}{text}. Shown only by Slides_notes.tex.
+\newcommand{\say}[2]{\note{\textbf{\color{navy}#1}\par\medskip #2}}
+\setbeamertemplate{note page}{\vspace{4mm}\hspace{4mm}\begin{minipage}{0.94\textwidth}\small\setlength{\parskip}{3pt}\insertnote\end{minipage}}
+\ifdefined\withnotes \setbeameroption{show notes} \fi
+
+\title[LLM-guided MCTS for VN30F1M]{LLM-Guided, Dimension-Constrained Monte Carlo Tree Search for Formulaic Alpha Discovery in VN30F Index Futures}
+\author[Nguyen Trung Anh]{Nguyen Trung Anh \quad MAMAIU22123}
+\institute[IU, VNU-HCM]{Supervisor: Assoc. Prof. Tran Vu Khanh, Ph.D\\[1mm]Department of Mathematics, International University, VNU-HCM}
+\date[February 2027]{Graduation thesis defence, February 2027}
+\titlegraphic{\includegraphics[height=1.5cm]{logo.png}}
+
+\begin{document}
+
+% ───────────────────────────── 1
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+\say{0:20 (total 0:20)}{%
+Good morning. My name is Nguyen Trung Anh. My thesis is about a system that searches for trading formulas on VN30 index futures, and mostly about how to know whether such a system really finds anything.}
+
+% ───────────────────────────── 2
+\begin{frame}{Is a Sharpe ratio of 0.68 a discovery?}
+\begin{columns}[T]
+\column{0.46\textwidth}
+\centering
+{\color{muted}Real VN30F1M data}\\[3mm]
+{\fontsize{44}{48}\selectfont\bfseries\color{cLLM}0.68}\\[3mm]
+Our system, 3.5 years\\out of sample, after fees
+\column{0.46\textwidth}
+\centering
+{\color{muted}Shuffled returns, nothing to find}\\[3mm]
+{\fontsize{44}{48}\selectfont\bfseries\color{cRand}1.04}\\[3mm]
+Best of 19 runs\\of the \emph{same} system
+\end{columns}
+\vfill
+\begin{center}
+A search over 100,000 formulas always returns something that looks good.
+\end{center}
+\vfill
+\src{Sharpe ratio: mean over standard deviation of daily returns, $\times\sqrt{252}$.}
+\end{frame}
+\say{0:50 (total 1:10)}{%
+I will start with the result. On real data, never used in the search, my system earned a Sharpe ratio of 0.68 after fees. The Sharpe ratio is average return divided by its volatility, so higher is better. That looks fairly good.
+
+But I also ran the same system on shuffled returns, where there is nothing to predict. The best of those runs reached 1.04.
+
+So a good number alone proves nothing. When we try a hundred thousand formulas and keep the best, something always looks good. My thesis is about telling the two cases apart.}
+
+% ───────────────────────────── 3
+\begin{frame}{We test the discovery procedure, not its best strategy}
+\begin{block}{RQ1. Role of the LLM}
+With the same budget, does LLM guidance lead the tree search to a true signal more often than the search alone?
+\end{block}
+\medskip
+\begin{block}{RQ2. Evidence of discovery}
+Does the full system do better on real data than on data with no predictable structure, and which known signals can it recover?
+\end{block}
+\vfill
+\textbf{Gap.} In the studies reviewed, LLM-based systems are compared with each other, but not with the same procedure when \emph{no} signal exists, nor with a \emph{known} signal.
+\end{frame}
+\say{0:55 (total 2:05)}{%
+There are two research questions.
+
+The first is about the language model. If we give the same budget to a search with the LLM and a search without it, does the LLM help to reach a true signal more often?
+
+The second is about evidence. Does the full system do better on real data than on data without structure? And if I hide a known signal, can the system find it?
+
+In the papers I reviewed, LLM systems are usually compared with one another. They are not compared with what the same procedure finds when there is nothing to find. That is the gap I work on, for a single instrument: the VN30 front-month future.}
+
+% ───────────────────────────── 4
+\begin{frame}{The LLM proposes a structure, and MCTS completes the formula}
+\centering
+\begin{tikzpicture}[
+  arr/.style={-{Stealth[length=2.2mm]}, thick, navy},
+  node distance=1.0cm and 1.05cm]
+  \node[box=cLLM!15] (bp) {\textbf{LLM}\\20 blueprints};
+  \node[box=cMCTS!15, right=of bp] (a) {\textbf{MCTS}, phase A\\50,000 evaluations};
+  \node[box=cLLM!15, right=of a] (fb) {\textbf{LLM} sees top 10,\\writes 10 new\\blueprints};
+  \node[box=cMCTS!15, below=of fb] (b) {\textbf{MCTS}, phase B\\50,000 evaluations};
+  \node[box=cPlacebo!25, left=of b] (val) {\textbf{Validation}\\100 best re-scored,\\keep 5};
+  \node[box=cEval!25, left=of val] (tr) {\textbf{Trade} the 5,\\equal weights,\\next 6 months};
+  \draw[arr] (bp)--(a); \draw[arr] (a)--(fb); \draw[arr] (fb)--(b); \draw[arr] (b)--(val); \draw[arr] (val)--(tr);
+  \draw[arr] (a)--(val);
+\end{tikzpicture}
+\vfill
+\begin{itemize}
+\item \textbf{Blueprint:} a formula with open slots, e.g.\ \code{sub(ts\_max(?), ts\_min(?))}
+\item \textbf{LLM:} \code{qwen3.5:4b}, run locally; it never sees validation or test data
+\end{itemize}
+\end{frame}
+\say{1:15 (total 3:20)}{%
+Here is the system. The language model first writes twenty blueprints. A blueprint is a formula with open slots, shown as question marks. For example: the maximum of something, minus the minimum of something.
+
+Monte Carlo Tree Search, MCTS, fills those slots, with fifty thousand evaluations on the training data.
+
+Then comes one round of feedback. The LLM sees the ten best formulas and writes ten new blueprints, and MCTS spends another fifty thousand evaluations on them.
+
+After that, the hundred best formulas are scored again on a separate validation period. We keep five, and trade them with equal weights for the next six months.
+
+The LLM is a small model with four billion parameters, running on my own computer. It never sees validation or test data, and the prompt does not name the market.}
+
+% ───────────────────────────── 5
+\begin{frame}{The search keeps formulas valid and follows the best reward}
+\begin{columns}[T]
+\column{0.47\textwidth}
+\textbf{From blueprint to position}\\[2mm]
+{\small
+\code{sub(ts\_max(?), ts\_min(?))}\\[0.5mm]
+{\color{muted}$\downarrow$ MCTS picks fields and windows}\\[0.5mm]
+\code{sub(ts\_max(high,10), ts\_min(low,10))}\\[0.5mm]
+{\color{muted}$\downarrow$ rolling z-score against $\pm\theta$}\\[0.5mm]
+long / flat / short}
+\\[4mm]
+\textbf{Dimension rule}\\[1mm]
+{\small Each node is a price, volume, ratio or boolean.\\ \code{high - low} is allowed; \code{close + volume} is never generated.}
+\column{0.47\textwidth}
+\textbf{Selection (UCT with maximum reward)}
+\[
+\arg\max_{j}\;\Bigl[\,\max_{f\,\in\,\text{subtree}(j)} R(f) \;+\; c\sqrt{\tfrac{\ln N}{n_j}}\,\Bigr]
+\]
+{\small\color{muted}$N$, $n_j$: visits of parent and child; $c=1.414$}\\[3mm]
+\textbf{Reward on the training data}
+\[
+R = 0.6\,\underbrace{\mathrm{clip}\bigl(\tfrac{\mathrm{SR}}{3},0,1\bigr)}_{\text{Sharpe after fees}} + 0.4\,\underbrace{\min\bigl(1,\tfrac{|\mathrm{IC}|}{0.15}\bigr)}_{\text{prediction}}
+\]
+{\small\color{muted}IC: rank correlation between signal and next-bar return}
+\end{columns}
+\end{frame}
+\say{1:30 (total 4:50)}{%
+This slide shows the mathematics of the search. On the left is an example of how a blueprint could be completed. MCTS chooses the fields, high and low, and the window, ten bars. The result is the price range of the last ten bars. Its z-score is compared with a threshold, and that gives a long, short or flat position.
+
+Every node has a dimension: price, volume, ratio or boolean. So high minus low is allowed, but price plus volume can never appear.
+
+On the right is the selection rule. It is the UCT formula: the first term exploits what looks good, and the second explores what we have rarely visited. The difference is that I use the maximum reward below a node, not the average, because we want a few excellent formulas, not a good average.
+
+The reward has two parts: sixty percent Sharpe ratio after fees, and forty percent IC. The IC is the rank correlation between the signal and the next return.}
+
+% ───────────────────────────── 6
+\begin{frame}{Seven walk-forward windows give 877 out-of-sample days}
+\centering
+\begin{tikzpicture}[x=1.62cm,y=0.48cm]
+\foreach \y in {2019,...,2026} { \draw[grid] (\y-2018.62,0.3)--(\y-2018.62,7.6); \node[font=\footnotesize,text=muted] at (\y-2018.62,-0.15) {\y}; }
+\foreach \i in {1,...,7} {
+  \pgfmathsetmacro\s{2022.5+(\i-1)*0.5-2018.62}
+  \pgfmathsetmacro\y{8-\i}
+  \fill[cTrain] (0,\y-0.27) rectangle (\s-1.012,\y+0.27);
+  \fill[cVal] (\s-0.988,\y-0.27) rectangle (\s-0.012,\y+0.27);
+  \fill[cEval] (\s+0.012,\y-0.27) rectangle (\s+0.5,\y+0.27);
+  \node[font=\footnotesize,anchor=east] at (-0.08,\y) {Window \i};
+}
+\begin{scope}[shift={(0.9,8.35)},font=\footnotesize]
+\fill[cTrain] (0,-0.2) rectangle (0.2,0.2); \node[anchor=west] at (0.2,0) {Training};
+\fill[cVal] (1.5,-0.2) rectangle (1.7,0.2); \node[anchor=west] at (1.7,0) {Validation, 12 months};
+\fill[cEval] (4.0,-0.2) rectangle (4.2,0.2); \node[anchor=west] at (4.2,0) {Evaluation, 6 months};
+\end{scope}
+\end{tikzpicture}
+\begin{itemize}
+\item 60-minute bars, with fees, margin and margin calls; a signal at bar $t$ fills at bar $t+1$
+\item Code, prompts, seeds and data fingerprint were \textbf{frozen} before the real run, done once
+\end{itemize}
+\end{frame}
+\say{0:55 (total 5:45)}{%
+To test the system fairly, I pretend to be a researcher at seven dates in the past. Each time, the system searches only on past data, in blue, selects on the next twelve months, in orange, and trades on the following six months, in green. Together, the green parts give 877 days that were never used in the search.
+
+The backtest includes fees, margin and margin calls, and a signal is always filled one bar later.
+
+Before the real run I froze everything: code, prompts, seeds and data. The program refuses to start if any of these has changed. The real run was made once and not repeated.}
+
+% ───────────────────────────── 7
+\begin{frame}{Two controls tell us how to read the result}
+\begin{columns}[T]
+\column{0.47\textwidth}
+\begin{block}{Placebo: nothing to find}
+\begin{itemize}
+\item Permute the bar returns, rebuild prices
+\item Rerun the \emph{whole} procedure, LLM included, on $K=19$ placebo sets
+\end{itemize}
+\[
+p=\frac{1+\#\{k:\mathrm{SR}^{\text{placebo}}_k\ge \mathrm{SR}^{\text{real}}\}}{K+1}
+\]
+\end{block}
+\column{0.47\textwidth}
+\begin{block}{Planted signal: something to find}
+\begin{itemize}
+\item Hide a known formula $A$ in shuffled returns
+\item Recovered if a top-5 formula has $|\rho_S|\ge 0.7$ with $A$
+\end{itemize}
+\[
+r_{t+1}=\varepsilon_{t+1}+\beta\,\sigma_\varepsilon\,s_t(A)
+\]
+{\small $\beta$ is set so that IC $=0,\ 0.05$ or $0.1$}
+\end{block}
+\end{columns}
+\vfill
+\textbf{Same budget (100,000) for:} LLM + MCTS, MCTS only, random search\\[1mm]
+\src{Permuting a whole procedure: Masters (2020). Also reported: LLM only, buy-and-hold, momentum (TSMOM).}
+\end{frame}
+\say{1:45 (total 7:30)}{%
+This is the core of the thesis: two controls, like in a medical trial.
+
+The first is a placebo. I shuffle the bar returns and rebuild the prices. The distribution of returns stays the same, but the past no longer predicts the future. Then I rerun the whole procedure, including the LLM and the selection step, on nineteen placebo sets. The p-value counts how many placebo runs do at least as well as the real run. Because the whole procedure is repeated, the luck of searching many formulas is already included.
+
+The second is the opposite: a planted signal. I take shuffled returns and add a known formula A, with a controlled strength. The strength is the IC: zero, 0.05 or 0.1. Then I check whether the system finds A again. I count it as recovered when one of the final five formulas has a rank correlation of at least 0.7 with A.
+
+I used four planted formulas, with ten random seeds for each case.
+
+In all experiments, three searches are compared under the same budget: LLM plus MCTS, MCTS alone, and random search.}
+
+% ───────────────────────────── 8
+\begin{frame}{RQ2: the real result lies inside the placebo distribution}
+\begin{columns}[c]
+\column{0.62\textwidth}
+\begin{tikzpicture}
+\begin{axis}[scale only axis,width=7.3cm,height=4.2cm,ybar interval=0.94,
+  xmin=-1.05,xmax=1.4,ymin=0,ymax=7.6,
+  xtick={-1,-0.5,0,0.5,1},x tick label as interval=false,xticklabels={$-1.0$,$-0.5$,0,0.5,1.0},
+  ytick={0,2,4,6},axis lines=left,axis line style={muted,-},
+  ymajorgrids,grid style={grid},xmajorgrids=false,tick style={draw=none},
+  tick label style={font=\footnotesize,text=muted},label style={font=\footnotesize},
+  xlabel={Out-of-sample Sharpe ratio},ylabel={Placebo runs}]
+\addplot[fill=cPlacebo,draw=none] coordinates {(-1,1)(-0.75,6)(-0.5,4)(-0.25,1)(0,2)(0.25,1)(0.5,3)(0.75,0)(1,1)(1.25,0)};
+\draw[cLLM,line width=1.6pt] (axis cs:0.68,0)--(axis cs:0.68,6.3);
+\node[font=\small,anchor=south] at (axis cs:0.68,6.3) {Real run: \textbf{0.68}};
+\node[font=\footnotesize,anchor=south,text=muted] at (axis cs:1.12,1.05) {best: 1.04};
+\end{axis}
+\end{tikzpicture}
+\column{0.34\textwidth}
+{\fontsize{26}{30}\selectfont\bfseries \textit{p} = 0.15}\\[2mm]
+$p=(1+2)/(19+1)$\\[1mm]
+{\small Two placebo runs reached at least 0.68.}\\[4mm]
+Placebo mean: $-0.15$\\[1mm]
+{\small The pipeline creates no profit from noise on average.}\\[4mm]
+For $p=0.05$: above \textbf{1.04}
+\end{columns}
+\end{frame}
+\say{1:25 (total 8:55)}{%
+Now the results, starting with RQ2. The grey bars are the nineteen placebo runs. The blue line is the real run, at 0.68.
+
+Two placebo runs were at least as high, so the p-value is one plus two, over twenty: 0.15. This is not significant. The real result looks like something the system can also produce from noise.
+
+There are two more things to notice. First, the average of the placebo runs is minus 0.15, and it is not significantly different from zero. So I see no sign that the pipeline itself creates profit. Second, the spread is wide. A single run can reach a Sharpe ratio of about one by luck alone. To be significant at five percent, the real run needed more than 1.04.
+
+Without the placebo runs, I could easily have reported 0.68 as a success.}
+
+% ───────────────────────────── 9
+\begin{frame}{RQ1: on planted signals, the LLM gave no detectable gain}
+\begin{columns}[c]
+\column{0.60\textwidth}
+\begin{tikzpicture}
+\begin{axis}[scale only axis,width=7.6cm,height=3.9cm,ybar=1.2pt,bar width=9pt,
+  ymin=0,ymax=6.4,enlarge x limits=0.16,
+  symbolic x coords={A1,A2,A3,A4},xtick=data,
+  xticklabels={{A1\\price--volume\\correlation},{A2\\intraday\\momentum},{A3\\unusual\\1 operator},{A4\\unusual\\2 operators}},
+  x tick label style={align=center,font=\footnotesize},
+  ytick=\empty,axis y line=none,axis x line*=bottom,axis line style={muted},tick style={draw=none},
+  nodes near coords,every node near coord/.append style={font=\footnotesize,text=ink},
+  legend style={draw=none,font=\footnotesize,legend columns=3,at={(0.5,1.2)},anchor=north,/tikz/every even column/.append style={column sep=8pt}},
+  squarelegend]
+\addplot[fill=cLLM,draw=none] coordinates {(A1,2)(A2,5)(A3,0)(A4,0)};
+\addplot[fill=cMCTS,draw=none] coordinates {(A1,2)(A2,1)(A3,1)(A4,0)};
+\addplot[fill=cRand,draw=none] coordinates {(A1,4)(A2,0)(A3,3)(A4,1)};
+\legend{LLM + MCTS,MCTS only,Random search}
+\end{axis}
+\end{tikzpicture}\\[-1mm]
+\src{Runs out of 10 that recovered $A$, at IC 0.1 and full budget.}
+\column{0.37\textwidth}
+\textbf{RQ1: with vs without LLM}\\[1mm]
+{\small Classical (A1 + A2): 7/20 vs 3/20\\
+Unusual (A3 + A4): 0/20 vs 1/20\\
+Four Fisher tests: Holm $p \ge 0.94$}\\[4mm]
+\textbf{RQ2: what is detectable}\\[1mm]
+{\small Only A2: 5/10 at IC 0.1, 0/10 at IC 0\\
+$p = 0.016$ nominal, 0.065 after Holm\\[1mm]
+No signal is detected at IC 0.05}
+\end{columns}
+\end{frame}
+\say{1:40 (total 10:35)}{%
+Next, the planted signals. Each group is one hidden formula. A1 and A2 are classical signals; A3 and A4 are unusual ones, drawn at random. The number is how many runs out of ten found the signal, at the strongest level, IC 0.1.
+
+For RQ1, compare blue with orange: with and without the LLM. For classical signals it is seven against three out of twenty. For unusual signals it is zero against one. I planned four Fisher tests in advance, and none is significant. After the Holm correction for multiple tests, the smallest p-value is 0.94. Random search, in grey, does as well or better on three of the four signals.
+
+The blue bar for A2 looks good, but it depends on my threshold. With 0.8 in place of 0.7, it falls from five to one.
+
+For RQ2, A2 is the only signal detected: five out of ten, against zero when there is no signal. The nominal p-value is 0.016, but 0.065 after correction, so this is suggestive, not proven. At IC 0.05, nothing is detected.}
+
+% ───────────────────────────── 10
+\begin{frame}{RQ1: on real data, the three searches cannot be told apart}
+\begin{columns}[c]
+\column{0.60\textwidth}
+\begin{tikzpicture}
+\begin{axis}[scale only axis,width=6.0cm,height=4.5cm,xmin=-0.85,xmax=1.25,ymin=0.4,ymax=6.6,
+  ytick={1,...,6},yticklabels={TSMOM,Buy-and-hold,LLM only,Random search,MCTS only,LLM + MCTS},
+  xtick={-0.5,0,0.5,1},xticklabels={$-0.5$,0,0.5,1.0},
+  axis x line*=bottom,axis y line*=left,axis line style={muted},y axis line style={draw=none},
+  xmajorgrids,grid style={grid},tick style={draw=none},
+  tick label style={font=\footnotesize},x tick label style={text=muted},
+  xlabel={Out-of-sample Sharpe ratio},label style={font=\footnotesize}]
+\draw[muted] (axis cs:0,0.4)--(axis cs:0,6.6);
+\addplot[only marks,mark=*,mark size=2.6pt,mark options={fill=cLLM,draw=white}] coordinates {(0.68,6)(0.21,6)(0.22,6)(0.47,6)(0.26,6)};
+\addplot[only marks,mark=*,mark size=2.6pt,mark options={fill=cMCTS,draw=white}] coordinates {(0.12,5)(0.70,5)(-0.40,5)(0.99,5)(0.18,5)};
+\addplot[only marks,mark=*,mark size=2.6pt,mark options={fill=cRand,draw=white}] coordinates {(0.67,4)(0.77,4)(0.95,4)(-0.67,4)(-0.11,4)};
+\addplot[only marks,mark=*,mark size=2.6pt,mark options={fill=ink,draw=white}] coordinates {(1.10,3)(0.67,2)(0.08,1)};
+\addplot[only marks,mark=diamond*,mark size=3.6pt,mark options={fill=white,draw=cLLM,line width=1.1pt}] coordinates {(0.44,6.34)};
+\addplot[only marks,mark=diamond*,mark size=3.6pt,mark options={fill=white,draw=cMCTS,line width=1.1pt}] coordinates {(0.40,5.34)};
+\addplot[only marks,mark=diamond*,mark size=3.6pt,mark options={fill=white,draw=cRand,line width=1.1pt}] coordinates {(0.46,4.34)};
+\end{axis}
+\end{tikzpicture}\\[-1mm]
+\src{$\bullet$ one seed \quad $\diamond$ mean of the five daily return series}
+\column{0.37\textwidth}
+\textbf{Mean series}\\[1mm]
+{\small LLM + MCTS \hfill 0.44\\
+MCTS only \hfill 0.40\\
+Random search \hfill 0.46}\\[4mm]
+\textbf{With minus without LLM}\\[1mm]
+{\small $+0.04$, 95\% CI $[-0.58,\ 0.67]$}\\[4mm]
+{\small Every such interval contains 0.\\[1mm]
+LLM only reached 1.10, but it is one selection with no placebo runs.}
+\end{columns}
+\end{frame}
+\say{1:10 (total 11:45)}{%
+On real data the picture is the same. Each dot is one random seed; the diamond is the mean of the five seeds.
+
+The three searches end at 0.44, 0.40 and 0.46. The spread between seeds of one method is much larger than the difference between methods. For example, MCTS alone goes from minus 0.40 to 0.99.
+
+The difference between using the LLM and not using it is only 0.04, and the confidence interval goes from about minus 0.6 to plus 0.7. All the other intervals also contain zero.
+
+You may notice the LLM without search, at 1.10. I do not claim this as a finding. It is a single selection, it has no placebo runs, and most of its return comes from only two of the seven windows.}
+
+% ───────────────────────────── 11
+\begin{frame}{The result is ``not detected'', not ``proven useless''}
+\begin{columns}[T]
+\column{0.47\textwidth}
+\begin{block}{What the evidence supports}
+\begin{itemize}
+\item No evidence that the system finds more than chance on VN30F1M
+\item No detectable effect of LLM guidance
+\item Large selection bias: noise alone can give a Sharpe ratio above 1
+\end{itemize}
+\end{block}
+\column{0.47\textwidth}
+\begin{block}{What it cannot exclude}
+\begin{itemize}
+\item Sharpe differences of about 0.6, either way
+\item Edges weaker than IC 0.1
+\item Benefits from a larger LLM, other markets or other bar sizes
+\end{itemize}
+\end{block}
+\end{columns}
+\vfill
+\textbf{Why:} 877 days give a Sharpe standard error of about $\sqrt{252/877}\approx 0.54$.\\[1mm]
+\src{Standard error of the Sharpe ratio: Lo (2002).}
+\end{frame}
+\say{0:50 (total 12:35)}{%
+I want to be careful with the conclusion. The result is "not detected". It is not "proven useless".
+
+The evidence says that the system does no better than chance on this contract, and that the LLM has no effect I can measure.
+
+But my data are limited. With 877 days, the standard error of a Sharpe ratio is about 0.54. So differences of about 0.6 could still exist. Signals weaker than IC 0.1 would also be missed. And I tested only one small LLM, one market and one bar size.}
+
+% ───────────────────────────── 12
+\begin{frame}{Conclusion: the protocol is the main contribution}
+\begin{enumerate}
+\item \textbf{RQ1:} no detectable gain from the LLM, on planted signals or on real data
+\item \textbf{RQ2:} Sharpe 0.68 with $p=0.15$; one of four planted signals nominally detected
+\item \textbf{Contribution:} a frozen protocol that calibrates a whole discovery procedure on one instrument, with placebo and planted-signal controls
+\end{enumerate}
+\vfill
+\textbf{Next steps}
+\begin{itemize}
+\item More placebo sets and seeds, and placebo runs for ``LLM only''
+\item Larger LLMs and more feedback rounds
+\item Markets with many instruments, where statistical power is higher
+\end{itemize}
+\vfill
+\begin{center}\color{navy}\textbf{Without the controls, 0.68 could have been reported as a discovery.}\end{center}
+\end{frame}
+\say{0:50 (total 13:25)}{%
+To conclude. For RQ1, I found no detectable gain from the LLM. For RQ2, the Sharpe ratio of 0.68 is not significant, and one planted signal out of four was nominally detected.
+
+The main contribution is the protocol. It is frozen in advance, it repeats the whole procedure on placebo data, and it checks the procedure with known signals.
+
+The next steps are more placebo runs, larger language models, and markets with many instruments.
+
+If you remember one thing: without these controls, I could have reported 0.68 as a discovery.}
+
+% ───────────────────────────── 13
+\begin{frame}[plain]
+\centering
+\vfill
+{\Large\bfseries\color{navy} Thank you. Questions are welcome.}\\[7mm]
+\qrcode[height=2.6cm]{https://github.com/NguyenTrungAnh-ultra/alpha_farm}\\[3mm]
+{\small Source code: \url{https://github.com/NguyenTrungAnh-ultra/alpha_farm}}
+\vfill
+\end{frame}
+\say{0:05 (total 13:30)}{%
+Thank you for listening. I am happy to take your questions.}
+
+% ═════════════════════════════ Backup slides for questions
+\appendix
+
+\begin{frame}{Backup 1. All results of the real run}
+\centering\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lcccccc@{\quad}cc}
+\toprule
+& \multicolumn{5}{c}{\textbf{Seed}} & \textbf{Mean} & \textbf{LLM + MCTS minus it} & \\
+\textbf{Configuration} & 1 & 2 & 3 & 4 & 5 & \textbf{series} & \textbf{95\% CI} & $\rho$ \\
+\midrule
+LLM + MCTS & 0.68 & 0.21 & 0.22 & 0.47 & 0.26 & 0.44 & -- & -- \\
+MCTS only & 0.12 & 0.70 & $-0.40$ & 0.99 & 0.18 & 0.40 & $+0.04\ [-0.58, 0.67]$ & 0.81 \\
+Random search & 0.67 & 0.77 & 0.95 & $-0.67$ & $-0.11$ & 0.46 & $-0.02\ [-0.64, 0.59]$ & 0.79 \\
+LLM only & 1.10 & & & & & 1.10 & $-0.66\ [-1.59, 0.27]$ & 0.65 \\
+Buy-and-hold & 0.67 & & & & & 0.67 & $-0.23\ [-1.57, 1.03]$ & 0.07 \\
+TSMOM & 0.08 & & & & & 0.08 & $+0.37\ [-1.05, 1.75]$ & $-0.07$ \\
+\bottomrule
+\end{tabular}
+\vfill
+\begin{itemize}
+\item Intervals: paired stationary bootstrap, mean block 10 days, 10,000 resamples
+\item The p-value uses seed 1 because every placebo set was run with seed 1; averaging five series lowers volatility and would favour the real run
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Backup 2. Planted-signal tests in full}
+\begin{columns}[T]
+\column{0.53\textwidth}
+\centering\small\setlength{\tabcolsep}{4.5pt}
+\textbf{Primary tests, IC 0.1, out of 20 runs}\\[2mm]
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Budget} & \textbf{$A$} & \textbf{LLM} & \textbf{MCTS} & $p$ & \textbf{Holm} \\
+\midrule
+50,000 & classical & 6 & 2 & 0.235 & 0.940 \\
+50,000 & unusual & 2 & 0 & 0.487 & 0.974 \\
+100,000 & classical & 7 & 3 & 0.273 & 0.940 \\
+100,000 & unusual & 0 & 1 & 1.000 & 1.000 \\
+\bottomrule
+\end{tabular}
+\column{0.43\textwidth}
+\centering\small
+\textbf{A1 + A2 by threshold, out of 20}\\[2mm]
+\begin{tabular}{cccc}
+\toprule
+$|\rho_S|\ge$ & \textbf{LLM} & \textbf{MCTS} & \textbf{Random} \\
+\midrule
+0.7 & 7 & 3 & 4 \\
+0.8 & 3 & 2 & 3 \\
+0.9 & 1 & 0 & 3 \\
+\bottomrule
+\end{tabular}
+\end{columns}
+\vfill
+{\small
+\begin{itemize}
+\item A1 \code{ts\_corr(close, volume, 10)} \quad A2 \code{ts\_mean(close - open, 10)}
+\item A3 \code{ts\_argmin(volume, 10)} \quad A4 \code{ts\_argmax(ts\_zscore(volume, 10), 5)}
+\item At IC 0 and 100,000 evaluations, no configuration recovered any $A$; at 10,000, LLM + MCTS had two false recoveries
+\item Fills are one bar late, so the test measures recovery of the formula, not its profit
+\end{itemize}}
+\end{frame}
+
+\begin{frame}{Backup 3. The configurations compared}
+\small
+\begin{tabular}{@{}lp{10.6cm}@{}}
+\toprule
+\textbf{LLM + MCTS} & 20 blueprints, one feedback round, 10 new blueprints; 100,000 iterations per window \\[1mm]
+\textbf{MCTS only} & Same search from a single open slot under each position template; no LLM \\[1mm]
+\textbf{Random search} & 100,000 dimension-valid formulas, ramped half-and-half over depths 1--4 \\[1mm]
+\textbf{LLM only} & 100 complete formulas written once without data; 844 evaluations per window \\[1mm]
+\textbf{Buy-and-hold} & Always long, same position size, fees and margin \\[1mm]
+\textbf{TSMOM} & Sign of the past return over 1 session, 1 week or 1 month, chosen on validation \\
+\bottomrule
+\end{tabular}
+\vfill
+\begin{itemize}
+\item Distinct evaluations per run differ: 90,010 / 84,570 / 60,734 for the three searches, because repeats and failed evaluations count against the budget
+\item Failed evaluations: 10.6\% / 8.2\% / 16.1\%, mostly constant-only expressions
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Backup 4. Market data and backtest}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Data & DNSE, 60-minute OHLCV \\
+Period & 13/08/2018 -- 31/12/2025 \\
+Multiplier & 100,000 VND per point \\
+Fee & 6,000 VND / contract / side \\
+Margin & 28.5\% initial, 20\% maintenance \\
+Capital & 1 billion VND \\
+Execution & signal at $t$, fill at $t+1$ \\
+Margin call & flatten, freeze equity \\
+\bottomrule
+\end{tabular}
+\column{0.45\textwidth}
+\small
+\textbf{From formula to position} $\{-0.2,\,0,\,+0.2\}$
+\begin{itemize}
+\item \textbf{Price or volume:} z-score against $\pm\theta$
+\item \textbf{Ratio:} upper and lower thresholds
+\item \textbf{Boolean:} long if true, short if false
+\end{itemize}
+\medskip
+\textbf{Known limitation}\\
+Rollover uses the third Thursday present in the data; four rollovers in the evaluation period fall one week late.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Backup 5. Could the LLM remember the market?}
+\begin{itemize}
+\item The prompt never names the market, and the LLM receives no price data
+\item \textbf{Check:} asked for month-end VN30 levels, 72 months of 2020--2025
+\end{itemize}
+\medskip
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+& \textbf{\code{qwen3.5:4b}} & \textbf{Naive guess} \\
+\midrule
+Mean relative error of the level & 0.197 & 0.183 (constant mean) \\
+Monthly direction correct & 48.6\% & 58.3\% (majority class) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\medskip
+\begin{itemize}
+\item It carries no usable information about the monthly price path
+\item Subtler leakage, such as knowing which formulas worked, cannot be excluded
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Backup 6. What the data can and cannot detect}
+\begin{itemize}
+\item Standard error of one Sharpe ratio on 877 days: about 0.54
+\item Difference of two Sharpe ratios with $\rho=0.7$, one-sided 5\% test:
+\begin{itemize}
+\item 0.68 is detected with power 50\%
+\item 1.03 is detected with power 80\%
+\end{itemize}
+\item Ten seeds per planted cell detect only large gaps, of the order of 6/10 against 1/10
+\item With $K=19$, the smallest possible placebo p-value is 0.05; $K=39$ would halve it
+\end{itemize}
+\vfill
+These numbers were computed before the real run. This is why RQ1 is measured mainly on planted signals and the real comparison is descriptive.
+\end{frame}
+
+\begin{frame}{Backup 7. What changed since the proposal}
+\begin{itemize}
+\item \textbf{Dropped:} primitive operators against technical indicators, which are themselves compositions of primitive operators. The old RQ3 became RQ2.
+\item \textbf{RQ1 measure:} from out-of-sample Sharpe to recovery of planted signals, where noise is controlled
+\item \textbf{LLM:} one feedback round added; the first prompt led it to copy examples
+\item \textbf{Windows:} training expands from 2018, seven windows in place of eleven
+\item \textbf{Planted IC:} 0, 0.05 and 0.1 in place of 0.01--0.05, which is below the noise level
+\end{itemize}
+\vfill
+All changes were made before the real run, and are listed in Section 3.9 of the thesis.
+\end{frame}
+
+\begin{frame}{References used in these slides}
+\small
+\begin{itemize}
+\item Holm, S. (1979). A simple sequentially rejective multiple test procedure.
+\item Kocsis, L., \& Szepesv\'ari, C. (2006). Bandit based Monte-Carlo planning.
+\item Lo, A. W. (2002). The statistics of Sharpe ratios.
+\item Masters, T. (2020). \emph{Permutation and randomization tests for trading system development}.
+\item Moskowitz, T. J., Ooi, Y. H., \& Pedersen, L. H. (2012). Time series momentum.
+\item Politis, D. N., \& Romano, J. P. (1994). The stationary bootstrap.
+\item Ren, T., et al. (2024). RiskMiner: Discovering formulaic alphas via risk seeking Monte Carlo tree search.
+\end{itemize}
+Full entries are in the thesis bibliography.
+\end{frame}
+
+\end{document}

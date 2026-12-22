@@ -29,6 +29,7 @@ Khung nghiên cứu: `proposal/thesis_proposal/Thesis_Proposal.pdf` (chương 2.
 | 15 | Viết luận văn (bản nháp đủ chương) | 🔧 | 2026-11-03: `docs/thesis/Thesis.pdf` (có DSR) và `Thesis_noDSR.pdf`, mỗi bản 50 trang sau đợt sửa 2026-12-12, tiếng Anh, theo mẫu khoa; chờ người dùng đọc, sửa, thầy duyệt; ngày bìa "November 2026" là tạm; ô chữ ký để trống | [thesis/CLAUDE.md](thesis/CLAUDE.md) |
 | 16 | Walk-forward bổ sung với `gpt-4.1` ở vòng phản hồi | ⏸️ | 2026-12-13: client `1cb0ba3`, đóng băng `0f3aad6`. Chạy xong 35/35 lượt, $0,430 cho 52 lần gọi, 0 lượt rơi về blueprint cũ; kết quả ở `results/walkforward_gpt41/llm_mcts/`. Chờ người dùng xem kết quả, chưa phân tích, chưa đưa vào luận văn | [DECISIONS](DECISIONS.md) · [log](log/2026-12_GPT41_WALKFORWARD.md) |
 | 17 | Sửa luận văn theo review Codex 2026-12-12 | 🔧 | 2026-12-13 đã sửa Thesis.tex (50 trang, tóm tắt vẫn một trang): "không phát hiện được" + CI ±0.6, A2 danh nghĩa (Holm 0.065), tìm nhầm IC 0 ở mốc 10k, lệch nhịp cài tín hiệu, placebo là đối chứng xáo bar, ngân sách lượt chấm và tỉ lệ lỗi, LLM không tìm 844 lượt, ngày đáo hạn, phụ lục `--blueprints`. Còn: kiểm lại số Codex chưa kiểm (IC giao dịch được, độ nhạy đáo hạn p 0.20) rồi mới đưa số vào | [RESULTS](RESULTS.md#soát-lại-sau-review-codex-2026-12-12) |
+| 18 | Slide bảo vệ 15 phút | 🔧 | 2026-12-22: bản nháp `docs/thesis/Slides.pdf` (13 trang chính, 8 trang dự phòng) và `Slides_notes.pdf` (kèm lời nói tiếng Anh, ≈ 13 phút 30 giây); chờ người dùng đọc, viết lại lời nói và tập | [thesis/CLAUDE.md](thesis/CLAUDE.md) |
 
 ## Câu chưa ai trả lời
 
