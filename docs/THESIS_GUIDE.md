@@ -11,7 +11,7 @@ Tài liệu này tóm tắt buổi hướng dẫn làm luận văn tốt nghiệ
 
 ## Timeline HK1 2026-27 (đã cập nhật)
 
-Lịch mới: nộp proposal trước 23:59 ngày 09/10/2026, nộp thesis 20/01/2027, bảo vệ 17–23/02/2027. Theo file *Gửi SV Kế hoạch LVTN HKI 2026\_27*, bản sửa 18/12/2026 (đối chiếu 22/12/2026).
+Lịch mới: nộp proposal trước 23:59 ngày 09/10/2026, nộp thesis 20/01/2027, bảo vệ 17–23/02/2027. Nguồn cho mọi hạn: *Thesis Guidance Slide Fall 2026.pdf* (26/09/2026), đọc lại 22/12/2026.
 
 | Mốc | Việc cần làm | Trong video (2025, đã cũ) |
 | --- | --- | --- |
@@ -21,8 +21,8 @@ Lịch mới: nộp proposal trước 23:59 ngày 09/10/2026, nộp thesis 20/01
 | 10–14/10/2026 | BM Toán duyệt proposal; chỉ báo riêng SV nào cần sửa | Duyệt đến 13/10/2025 |
 | 14/10/2026 – 20/01/2027 | Thực hiện luận văn (14 tuần) | 13/10/2025 – 17/01/2026 |
 | Trước 23:59 20/01/2027 | Nộp file thesis có chữ ký điện tử của SV và GVHD qua ma@hcmiu.edu.vn, cc GVHD | 18/01/2026 |
-| 04–16/01/2027 | Tuần thi cuối kỳ, ngay trước hạn nộp thesis | Không nhắc |
-| Trước 15/02/2027 | Nộp **03 bản giấy** (slide 26/09/2026 ghi trước 22/01/2027; cần hỏi lại BM Toán) | Không nhắc |
+| 04–16/01/2027 (chưa xác nhận) | Tuần thi cuối kỳ; slide không ghi, xem lịch thi trên Edusoft | Không nhắc |
+| Trước 22/01/2027 | Nộp bản giấy (ngoài file điện tử) | Không nhắc |
 | 17–23/02/2027 | Bảo vệ luận văn | 28–31/01/2026, trước Tết |
 | 14/03/2027 | Nộp một bản cuối có chữ ký (bìa cứng màu xanh, chữ mạ vàng) và một file thesis cho thư viện IU | "Sau Tết" |
 
@@ -31,7 +31,7 @@ Những điểm đã thay đổi so với video:
 - **Nộp qua email, ký điện tử.** Video nói điền link cho cô Hương và form ký tay; nay gửi form, proposal và thesis đến ma@hcmiu.edu.vn, cc GVHD.
 - **Bảo vệ sau Tết.** Năm 2025-26 phải bảo vệ và có điểm trước Tết; năm nay bảo vệ 17–23/02/2027.
 - **Quy định điểm vẫn giữ:** từ năm học 2025-26, điểm thesis hoàn tất trong khoảng 4 tuần sau tuần thi final.
-- **Bản sửa 18/12/2026 của file kế hoạch** ghi tuần final là 04/01–16/01/2027 (bản trước ghi nhầm lịch năm cũ) và nộp 03 bản giấy trước 15/02/2027. Slide 26/09/2026 vẫn ghi bản giấy trước 22/01/2027; theo file kế hoạch vì mới hơn, chờ BM Toán xác nhận.
+- **Hạn lấy theo slide, không theo file *Gửi SV Kế hoạch LVTN HKI 2026\_27*** (người dùng chốt 22/12/2026). File đó ghi 03 bản giấy trước 15/02/2027 và tuần final 04–16/01/2027; slide ghi bản giấy trước 22/01/2027, không ghi số bản.
 - **Đã có quyết định công nhận:** số 1515/QĐ-ĐHQT ngày 09/12/2026 công nhận 14 SV BM Toán đủ điều kiện làm LVTN HK1 2026-27, kèm tên đề tài và GVHD.
 
 ## Điều kiện & đăng ký đề tài
@@ -126,9 +126,9 @@ Dùng bản 2026 khi có; các file 2025 chỉ để tham khảo.
 
 | File | Dùng để | Trạng thái |
 | --- | --- | --- |
-| [Gửi SV Kế hoạch LVTN HKI 2026\_27.docx](https://docs.google.com/document/d/1GX6SOvUMcDLuUBqzMduUi3kLJyNgBdRu/edit) | Lịch trình chính thức | Mới nhất (sửa 18/12/2026) |
+| [Gửi SV Kế hoạch LVTN HKI 2026\_27.docx](https://docs.google.com/document/d/1GX6SOvUMcDLuUBqzMduUi3kLJyNgBdRu/edit) | Lịch trình | Không dùng làm nguồn cho hạn (22/12/2026) |
 | [QĐ giao đề tài LVTN - BM Toán HK1 2026-2027 - Signed (4).pdf](https://drive.google.com/file/d/1elthvuztPfJFvCnkkII6L7XyjCqXDpd0/view) | Quyết định 1515/QĐ-ĐHQT: danh sách SV, tên đề tài, GVHD | Đăng 18/12/2026 |
-| [Thesis Guidance Slide Fall 2026.pdf](https://drive.google.com/file/d/1TYy7ifV2ASNAqxAAa6sTQSvg6RySOa56/view) | Slide hướng dẫn, tiêu chí chấm, Turnitin | Mới nhất (26/09/2026) |
+| [Thesis Guidance Slide Fall 2026.pdf](https://drive.google.com/file/d/1TYy7ifV2ASNAqxAAa6sTQSvg6RySOa56/view) | Nguồn cho mọi hạn; tiêu chí chấm, Turnitin | Mới nhất (26/09/2026) |
 | Graduation Thesis 2025-2026 S1 and S2.xlsx | Danh sách đăng ký đề tài HK1 26-27 (14 SV: MSSV, tên đề tài, GVHD) + tab Thông tin liên hệ | Cập nhật 20/11/2026 |
 | Thesis Registration Form\_new.docx | Form đăng ký đề tài (ký điện tử) | Dùng bản này |
 | Sample\_Thesis\_Tex\_format\_2026.zip | Mẫu LaTeX proposal/thesis | Dùng bản này, thay *Sample thesis Latex (1).zip* |
