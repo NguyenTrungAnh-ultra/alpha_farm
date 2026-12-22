@@ -78,6 +78,87 @@ Phương pháp: [design/WALK_FORWARD](design/WALK_FORWARD.md). Tệp: `results/w
 - Vòng phản hồi lần thật: 2/35 rơi về (`context_length`), 17/35 cần thử lại. Lỗi chấm 10.6 % (MCTS không LLM 8.2 %).
 - **DSR (phụ, tuỳ chọn; [cách tính](design/WALK_FORWARD.md#dsr-phụ-tuỳ-chọn)):** N = 18 chuỗi thật, SR0 = 0.89 (năm). Không chuỗi nào có DSR ≥ 0.95. Cao nhất: LLM không tìm 0.65 (PSR so 0 là 0.98), MCTS không LLM seed 4 0.58, tìm ngẫu nhiên seed 3 0.54; LLM + MCTS seed 1 0.35. Lợi suất ngày đuôi dày (độ nhọn 6.8–41). Tệp `results/walkforward/dsr.csv`.
 
+### Mô tả chi tiết lần chạy thật
+
+Tính 2026-12-22 từ `returns.csv` đã đóng băng, không chạy lại gì. Mọi số ở mục này chỉ để mô tả, không có kiểm định. Lợi suất ngày tính trên vốn ban đầu nên cộng dồn được; lợi suất năm = trung bình ngày × 252; biến động = độ lệch chuẩn ngày (ddof 1) × √252; sụt lớn nhất = mức giảm sâu nhất của lợi suất cộng dồn so với đỉnh trước đó, tính bằng % **vốn ban đầu** (cùng cách với trang `/results/walkforward`).
+
+| Cấu hình (chuỗi trung bình) | Lợi suất / năm (%) | Biến động / năm (%) | Sụt lớn nhất (%) | Lợi suất cả kỳ (%) | Ngày dương (%) | ρ với mua và giữ |
+|---|---|---|---|---|---|---|
+| LLM + MCTS | 2.5 | 5.6 | −8.3 | 8.6 | 52.0 | 0.07 |
+| MCTS không LLM | 1.6 | 4.0 | −7.1 | 5.6 | 50.3 | 0.20 |
+| Tìm ngẫu nhiên | 2.7 | 5.9 | −9.3 | 9.5 | 51.8 | 0.32 |
+| LLM không tìm | 8.4 | 7.7 | −10.3 | 29.3 | 52.3 | 0.25 |
+| Mua và giữ | 10.5 | 15.6 | −25.2 | 36.4 | 55.1 | 1.00 |
+| TSMOM | 1.2 | 15.6 | −45.1 | 4.2 | 51.2 | −0.07 |
+
+- **LLM + MCTS theo seed (1–5):** lợi suất năm 4.5 / 1.4 / 1.6 / 3.3 / 1.6 %; biến động 6.6 / 6.6 / 7.1 / 7.1 / 6.0 %; sụt lớn nhất −7.5 / −12.3 / −10.7 / −12.8 / −7.6 %; ρ với mua và giữ 0.09 / 0.09 / 0.04 / 0.13 / −0.05.
+- **ρ giữa các seed** (trung bình, nhỏ nhất–lớn nhất của 10 cặp): LLM + MCTS 0.62 (0.52–0.71); MCTS không LLM 0.32 (0.09–0.57); tìm ngẫu nhiên 0.57 (0.31–0.92).
+
+**Sharpe theo cửa sổ, trung bình qua seed** (số ngày: 129 / 121 / 128 / 120 / 130 / 119 / 130):
+
+| Cấu hình | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| LLM + MCTS | 1.01 | −0.17 | −0.02 | −0.07 | 0.79 | −1.03 | 1.05 |
+| MCTS không LLM | 0.73 | −1.12 | 0.05 | −0.12 | 1.05 | −1.24 | 1.20 |
+| Tìm ngẫu nhiên | 1.15 | −0.01 | 0.15 | −0.06 | −0.54 | −0.73 | 0.39 |
+| LLM không tìm | 2.41 | −0.05 | 0.08 | −0.72 | 0.71 | −0.88 | 3.98 |
+| Mua và giữ | −1.43 | 1.02 | 0.04 | 1.30 | 0.68 | 0.84 | 2.45 |
+| TSMOM | −0.66 | −3.08 | −0.55 | 0.97 | −0.50 | 1.16 | 2.05 |
+
+- MCTS không LLM không có lệnh nào ở 3 ô (cửa sổ 4 seed 2; cửa sổ 6 seed 2 và 4): Sharpe không xác định, nên trung bình cửa sổ 4 lấy trên 4 seed, cửa sổ 6 trên 3 seed.
+- Lợi suất từng cửa sổ của chuỗi trung bình (%), 1 → 7: LLM + MCTS 4.6 / −0.5 / 0.1 / −0.4 / 1.3 / −2.1 / 5.5; MCTS không LLM 2.1 / −2.5 / 0.0 / 0.1 / 2.1 / −2.1 / 5.8; tìm ngẫu nhiên 5.8 / 0.1 / 0.4 / −0.1 / −2.8 / −1.6 / 7.7; LLM không tìm 13.3 / −0.2 / 0.3 / −2.0 / 1.4 / −2.7 / 19.2; mua và giữ −14.5 / 6.3 / 0.3 / 7.6 / 3.5 / 5.6 / 27.7; TSMOM −7.2 / −17.2 / −4.1 / 5.4 / −2.5 / 7.7 / 22.2.
+
+**LLM + MCTS, Sharpe từng seed trong từng cửa sổ:**
+
+| Seed | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| 1 | 1.12 | −0.12 | 0.84 | −0.07 | 2.75 | −1.94 | 2.25 |
+| 2 | 0.65 | −0.93 | −0.44 | −0.53 | 0.78 | −0.34 | 2.00 |
+| 3 | 1.58 | −0.03 | 0.07 | −0.94 | −0.54 | −0.21 | 0.36 |
+| 4 | 0.92 | 0.05 | −0.49 | −0.03 | −0.08 | −1.25 | 2.59 |
+| 5 | 0.77 | 0.20 | −0.09 | 1.22 | 1.06 | −1.41 | −1.95 |
+
+**ρ giữa các chuỗi trung bình:**
+
+| | LLM + MCTS | MCTS không LLM | Ngẫu nhiên | LLM không tìm | Mua và giữ | TSMOM |
+|---|---|---|---|---|---|---|
+| LLM + MCTS | 1.00 | 0.81 | 0.79 | 0.65 | 0.07 | −0.07 |
+| MCTS không LLM | | 1.00 | 0.71 | 0.53 | 0.20 | −0.11 |
+| Tìm ngẫu nhiên | | | 1.00 | 0.71 | 0.32 | −0.02 |
+| LLM không tìm | | | | 1.00 | 0.25 | −0.06 |
+| Mua và giữ | | | | | 1.00 | −0.07 |
+
+- **Trộn 50/50 LLM + MCTS với mua và giữ** (LLM + MCTS được co giãn cho cùng biến động với mua và giữ, dùng biến động của **cả kỳ** nên có nhìn trước; không có placebo cho phép trộn): chuỗi trung bình Sharpe 0.76, sụt lớn nhất −15.8 %; seed 1–5: 0.92 / 0.59 / 0.62 / 0.75 / 0.68 (mua và giữ riêng: 0.67, −25.2 %). 2 / 5 seed thấp hơn mua và giữ.
+
+**Placebo, thêm mô tả:**
+- Sharpe 19 bộ, xếp giảm dần: 1.04 / 0.74 / 0.68 / 0.56 / 0.33 / 0.13 / 0.11 / −0.22 / −0.32 / −0.38 / −0.40 / −0.42 / −0.54 / −0.57 / −0.61 / −0.63 / −0.71 / −0.73 / −0.94 (bộ thứ ba 0.676 < lần thật 0.680).
+- Biến động năm của chuỗi placebo: trung bình 1.3 % (0.6–3.1), so với 6.6 % của lần thật seed 1; khớp với chênh số lệnh (48 so với 509). Sharpe không phụ thuộc quy mô vị thế, nhưng hai bên giao dịch ở mức độ khác hẳn nhau.
+- Sharpe từng cửa sổ của placebo, trung bình 1 → 7: −0.06 / −0.02 / −0.25 / −0.01 / −0.03 / −0.37 / −0.19; độ lệch chuẩn 1.39 / 1.92 / 1.44 / 1.22 / 1.53 / 1.43 / 1.16; 2 / 133 cửa sổ không có Sharpe.
+
+### Mô tả chi tiết bài cài tín hiệu RQ1
+
+Từ `summary.csv`, chỉ để mô tả.
+
+**Tìm lại gần ở IC 0.1 theo mốc ngân sách** (/10; 10.000 / 25.000 / 50.000 / 75.000 / 100.000):
+
+| A | LLM + MCTS | MCTS không LLM | Tìm ngẫu nhiên |
+|---|---|---|---|
+| A1 | 1 / 2 / 2 / 2 / 2 | 0 / 0 / 1 / 1 / 2 | 3 / 4 / 4 / 4 / 4 |
+| A2 | 7 / 6 / 4 / 5 / 5 | 1 / 1 / 1 / 1 / 1 | 0 / 2 / 0 / 1 / 0 |
+| A3 | 1 / 2 / 2 / 0 / 0 | 2 / 1 / 0 / 2 / 1 | 2 / 3 / 2 / 3 / 3 |
+| A4 | 2 / 0 / 0 / 0 / 0 | 1 / 0 / 0 / 0 / 0 | 1 / 1 / 1 / 1 / 1 |
+
+**\|ρ_S\| lớn nhất với A trong top-5, trung bình 10 seed, mốc 100.000** (IC 0 / 0.05 / 0.1):
+
+| A | LLM + MCTS | MCTS không LLM | Tìm ngẫu nhiên |
+|---|---|---|---|
+| A1 | 0.13 / 0.21 / 0.35 | 0.13 / 0.15 / 0.30 | 0.12 / 0.16 / 0.46 |
+| A2 | 0.33 / 0.50 / 0.66 | 0.17 / 0.19 / 0.32 | 0.23 / 0.53 / 0.63 |
+| A3 | 0.09 / 0.19 / 0.29 | 0.16 / 0.12 / 0.24 | 0.17 / 0.15 / 0.44 |
+| A4 | 0.11 / 0.24 / 0.26 | 0.10 / 0.18 / 0.17 | 0.16 / 0.15 / 0.36 |
+
+- **Khoảng Wilson 95 % của tỉ lệ tìm lại gần** (%): 0/10 [0, 28]; 1/10 [2, 40]; 2/10 [6, 51]; 3/10 [11, 60]; 4/10 [17, 69]; 5/10 [24, 76]; 3/20 [5, 36]; 7/20 [18, 57].
+
 ## Soát lại sau review Codex (2026-12-12)
 
 Nguồn: [log/2026-12_CODEX_REVIEW.md](log/2026-12_CODEX_REVIEW.md). Dòng có "Claude kiểm" đã tính lại trên `runs.csv` / `checkpoints.csv` ngày 2026-12-13; dòng "Codex, chưa kiểm" chỉ là số của Codex.
