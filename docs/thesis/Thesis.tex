@@ -1285,36 +1285,12 @@ The protocol was designed to be run once on the real data. All tuning of prompts
 \chapter{RESULTS}
 \label{ch5}
 
-This chapter asks whether the frozen procedure can recover a known relationship, whether its real performance is unusual under the bar-shuffle placebo, and whether the evidence distinguishes search with LLM guidance from search without it. These are related questions, but they require different comparisons. Recovery concerns resemblance to a planted formula in the validation-selected set. The real-data statistic concerns the returns earned by trading a selected set after costs. A recovery need not produce a profitable strategy, and a positive realised return need not establish discovery.
-
-The evidence is presented in the order needed to interpret the real run. The planted benchmark first measures recovery and its uncertainty. The placebo distribution then establishes the reference against which the designated real run is ranked. The walk-forward results describe the returns, risks and stability of all configurations before the chapter considers feedback and leakage. Table~\ref{tab:results-map} maps the research questions to their evidence. The four pooled recovery comparisons, the detection-threshold rule and the real-versus-placebo rank follow the tests specified in Section~\ref{sec:tests}. The remaining breakdowns describe the completed experiments; they introduce no further significance tests.
-
-\begin{table}[H]
-\centering
-\caption{Research questions and the evidence reported in this chapter}
-\label{tab:results-map}
-\setstretch{1.1}
-\small
-\begin{tabularx}{\textwidth}{@{}p{1.0cm}LLLL@{}}
-\toprule
-\textbf{RQ} & \textbf{Evidence} & \textbf{Test or reading} & \textbf{Outcome} & \textbf{Location} \\
-\midrule
-RQ1 & Pooled planted recoveries & Registered Fisher tests; Holm correction & No detectable difference & Table~\ref{tab:primary} \\
-RQ1 & Real configurations and seeds & Descriptive paired Sharpe intervals & Differences unresolved & Tables~\ref{tab:real-seeds}, \ref{tab:real} \\
-RQ2 & Recovery by signal and IC & Registered detection-threshold rule & A2 passes nominally; sensitivity is limited & Table~\ref{tab:recovery}; Section~\ref{sec:res-detection} \\
-RQ2 & Real run and shuffled runs & Registered placebo rank & Real run not distinguishable & Table~\ref{tab:placebo-ranks}; Figure~\ref{fig:placebo} \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-The map separates evidence on the LLM's contribution from evidence on discovery. In particular, the comparison of the guided and unguided recovery rates in Table~\ref{tab:primary} addresses RQ1, whereas the placement of the real run among placebo outcomes addresses RQ2. The descriptive comparisons help explain these answers and their precision, but a favourable row among the real configurations cannot replace a placebo for that configuration. This distinction is especially relevant to the LLM-only results and to the portfolio combination considered later.
-
 \section{Planted-Signal Benchmark}
 \label{sec:res-planted}
 
 \subsection{RQ1: Primary Tests}
 
-Table~\ref{tab:primary} gives the four primary comparisons at IC 0.1. Each row pools the two formulas of one type, with the same number of runs for each formula. The 50,000 checkpoint precedes feedback and the 100,000 checkpoint follows it. The two-sided tests allow guidance either to improve recovery or to make it less likely; the Holm correction treats the four comparisons as the planned family. None is significant. The classical-signal comparison before feedback, 6 of 20 against 2 of 20, has an unadjusted $p$ of 0.235.
+Table~\ref{tab:primary} gives the four primary comparisons. None is significant: the smallest unadjusted $p$, 0.235, belongs to the classical signals before feedback, with 6 of 20 against 2 of 20.
 
 \begin{table}[H]
 \centering
@@ -1334,15 +1310,9 @@ Table~\ref{tab:primary} gives the four primary comparisons at IC 0.1. Each row p
 \end{tabular}
 \end{table}
 
-The classical rows favour LLM + MCTS in their observed counts, but the unusual-signal rows do not show the same pattern. At the final budget the classical counts are 7 against 3, while the unusual counts are 0 against 1. Thus the result does not support a uniform shift in recovery across the chosen formulas. Equally, adjusted p-values of at least 0.940 do not establish that the two procedures have equal recovery probabilities: there are few recoveries and relatively few runs in each comparison.
-
-The final classical row provides a worked reading of the test. For the notation of \eqref{eq:hypergeom}, the two group sizes are 20 and 20, and the printed counts give ten recoveries in total. Seven belong to LLM + MCTS. Conditioning on these margins, the hypergeometric probability assigns a probability to each possible allocation of those ten recoveries between the two groups. Equation~\eqref{eq:fisher-two} sums the allocations no more probable under equal recovery probabilities than the observed allocation, giving the reported two-sided value 0.273. It is not the probability that the LLM has no effect. Applying \eqref{eq:holm} within the planned family gives 0.940 for this row. The result is therefore an observed advantage in a small sample with no detectable difference under the specified test.
-
-Uncertainty in the individual proportions can also be read without another test. Equation~\eqref{eq:wilson} gives a 95\% Wilson interval of [18\%, 57\%] for 7/20 and [5\%, 36\%] for 3/20. These ranges show how imprecisely each marginal rate is estimated. Their overlap is a useful visual warning against treating the observed ordering as settled; the registered Fisher comparison, rather than overlap alone, supplies the formal comparison of the counts.
-
 \subsection{Recovery by Signal}
 
-Table~\ref{tab:recovery} separates the final-budget counts by formula and IC. Each entry lists the zero-signal control before the two positive strengths, making it possible to ask whether recoveries appear as the injected association increases. A near recovery means that at least one of the validation-selected formulas meets \eqref{eq:near-recovery}; it does not require an identical expression tree. The IC 0 runs are shared across the planted formulas, as described in Section~\ref{sec:planted}, so these entries do not represent independent new control experiments for each formula.
+Table~\ref{tab:recovery} breaks the 100,000-evaluation results down by $A$ and IC, and Figures~\ref{fig:planted-ic} and \ref{fig:planted-budget} show them graphically. At 100,000 evaluations no configuration recovered a signal at IC 0. Earlier checkpoints were not free of false discoveries: at 10,000 evaluations LLM + MCTS held a near recovery in two IC 0 runs (A2 seed 1 and A1 seed 7), both gone by the end of the search. At IC 0.1, LLM + MCTS recovered A2 in 5 of 10 runs, against 1 for MCTS only and 0 for random search; for the other three signals, random search recovered as often as or more often than the two MCTS configurations.
 
 \begin{table}[H]
 \centering
@@ -1362,74 +1332,12 @@ A4 (unusual, 2 operators) & 0 / 0 / 0 & 0 / 1 / 0 & 0 / 0 / 1 \\
 \end{tabular}
 \end{table}
 
-At 100,000 evaluations no configuration recovered a signal at IC 0. At IC 0.1, LLM + MCTS recovered A2 in 5 of 10 runs, against 1 for MCTS only and 0 for random search. The ordering changes for the other signals: on A1, random search has 4 recoveries against 2 for either MCTS configuration. The main pattern is therefore dependence on the planted formula, rather than a consistent advantage for one search rule. Increasing the assigned IC also does not guarantee an increased observed count in a sample this small, as the unusual-signal rows illustrate.
-
-Figure~\ref{fig:planted-ic} presents the same final-budget evidence across signal strengths. The comparison to look for is whether the guided recovery curve separates from the zero-signal result for each formula, and whether that pattern is shared by the other configurations.
-
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/planted_ic.png}
 \caption{Near recoveries at 100,000 evaluations by planted IC}
 \label{fig:planted-ic}
 \end{figure}
-
-The clearest rise for LLM + MCTS occurs on A2, whereas its A4 count remains zero even at the strongest level. Random search instead has more recoveries of A1 and A3 at IC 0.1. This difference matters because an overall recovery average would hide the forms of signal for which each procedure struggles. The figure measures the final selected formulas' similarity to the planted expressions; it does not show the returns those formulas would earn after the execution delay.
-
-To put the small counts on a probability scale, Table~\ref{tab:recovery-wilson} reports the Wilson intervals for the proportions that occur in the final recovery table and for the final pooled classical comparison. The intervals use \eqref{eq:wilson} and concern repeated runs under the same cell's conditions.
-
-\begin{table}[H]
-\centering
-\caption{95\% Wilson intervals for key near-recovery proportions}
-\label{tab:recovery-wilson}
-\setstretch{1.1}
-\begin{tabular}{cc@{\qquad}cc}
-\toprule
-\textbf{Recoveries} & \textbf{Interval (\%)} & \textbf{Recoveries} & \textbf{Interval (\%)} \\
-\midrule
-0/10 & [0, 28] & 1/10 & [2, 40] \\
-2/10 & [6, 51] & 3/10 & [11, 60] \\
-4/10 & [17, 69] & 5/10 & [24, 76] \\
-3/20 & [5, 36] & 7/20 & [18, 57] \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The interval for 5/10 extends from 24\% to 76\%, so even the strongest guided result does not establish reliable recovery on most future repetitions. Conversely, 0/10 has an upper bound of 28\%; a zero count is compatible with a nonzero recovery probability. These are uncertainties in each rate, conditional on its formula, strength and search design. They neither supply a simultaneous confidence statement across all cells nor resolve the comparison between configurations.
-
-The checkpoint counts behind the budget plot are given in Table~\ref{tab:planted-checkpoints}. These are snapshots of the validation-selected top five at each budget, rather than cumulative counts of runs that have ever encountered a similar formula. Only 50,000 and 100,000 enter the primary tests; all checkpoint breakdowns in this table are descriptive.
-
-\begin{table}[H]
-\centering
-\caption{Near recoveries at IC 0.1 by budget checkpoint (out of 10 runs)}
-\label{tab:planted-checkpoints}
-\setstretch{1.1}
-\small
-\begin{tabular}{llrrrrr}
-\toprule
-\textbf{$A$} & \textbf{Configuration} & \textbf{10,000} & \textbf{25,000} & \textbf{50,000} & \textbf{75,000} & \textbf{100,000} \\
-\midrule
-A1 & LLM + MCTS & 1 & 2 & 2 & 2 & 2 \\
-   & MCTS only & 0 & 0 & 1 & 1 & 2 \\
-   & Random search & 3 & 4 & 4 & 4 & 4 \\
-\midrule
-A2 & LLM + MCTS & 7 & 6 & 4 & 5 & 5 \\
-   & MCTS only & 1 & 1 & 1 & 1 & 1 \\
-   & Random search & 0 & 2 & 0 & 1 & 0 \\
-\midrule
-A3 & LLM + MCTS & 1 & 2 & 2 & 0 & 0 \\
-   & MCTS only & 2 & 1 & 0 & 2 & 1 \\
-   & Random search & 2 & 3 & 2 & 3 & 3 \\
-\midrule
-A4 & LLM + MCTS & 2 & 0 & 0 & 0 & 0 \\
-   & MCTS only & 1 & 0 & 0 & 0 & 0 \\
-   & Random search & 1 & 1 & 1 & 1 & 1 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Between the registered checkpoints, the guided count for A2 rises from 4 to 5 while the count for A3 falls from 2 to 0. Extra search therefore changes which planted relationships survive selection, with no uniform improvement across formulas. A loss from this table does not establish that the search forgot or never evaluated the formula: it establishes that a sufficiently similar formula is absent from the selected set at that checkpoint. The table does not measure time to first discovery or justify choosing a stopping budget after seeing recovery.
-
-Figure~\ref{fig:planted-budget} displays these changing selections as curves, with the feedback boundary marked. Its purpose is to make the direction and persistence of changes visible, while keeping the registered comparisons fixed.
 
 \begin{figure}[H]
 \centering
@@ -1438,35 +1346,11 @@ Figure~\ref{fig:planted-budget} displays these changing selections as curves, wi
 \label{fig:planted-budget}
 \end{figure}
 
-The curves are not monotone in the budget: a formula close to $A$ can enter the top five at one checkpoint and leave it at the next, because each checkpoint re-selects the five best of the current leaderboard on validation, and better-scoring formulas found later on the training segment may displace it. For example, guided recovery of A3 falls from 2 at 50,000 to 0 at 75,000, while A1 remains at 2. A change after the feedback boundary combines a changed candidate region with additional search and selection, so this plot alone cannot attribute a gain or loss to the feedback step.
-
-The final zero-signal counts also depend on the reporting budget. Earlier checkpoints were not free of false discoveries: at 10,000 evaluations LLM + MCTS held a near recovery in two IC 0 runs (A2 seed 1 and A1 seed 7), both gone by the end of the search. This records a qualification to the final control result. The pre-registered endpoint remains the basis of inference, and the early checkpoint supplies no argument about which search is better.
-
-A binary threshold can hide progress that falls short of a near recovery. Table~\ref{tab:planted-similarity} therefore reports the mean, over seeds, of the largest absolute Spearman correlation with the planted expression among the selected top five. The maximum is taken within each run before averaging. This graded measure uses the same final selections and the same search-period comparison as the recovery count.
-
-\begin{table}[H]
-\centering
-\caption{Mean best $|\rho_S|$ with the planted expression in the selected top five at 100,000 evaluations, IC 0 / 0.05 / 0.1}
-\label{tab:planted-similarity}
-\setstretch{1.1}
-\small
-\begin{tabular}{lccc}
-\toprule
-\textbf{$A$} & \textbf{LLM + MCTS} & \textbf{MCTS only} & \textbf{Random search} \\
-\midrule
-A1 & 0.13 / 0.21 / 0.35 & 0.13 / 0.15 / 0.30 & 0.12 / 0.16 / 0.46 \\
-A2 & 0.33 / 0.50 / 0.66 & 0.17 / 0.19 / 0.32 & 0.23 / 0.53 / 0.63 \\
-A3 & 0.09 / 0.19 / 0.29 & 0.16 / 0.12 / 0.24 & 0.17 / 0.15 / 0.44 \\
-A4 & 0.11 / 0.24 / 0.26 & 0.10 / 0.18 / 0.17 & 0.16 / 0.15 / 0.36 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The graded measure rises with IC for the guided search on every formula, including A4, whose threshold count remains zero. At IC 0.1 the A2 means of 0.66 for LLM + MCTS and 0.63 for random search are close, even though their near-recovery counts are 5 and 0. A similar mean can arise from different distributions around the threshold: many moderately similar formulas need not yield as many threshold crossings as a mixture of close and distant formulas. The table cannot reconstruct those distributions, but it shows why a count alone can exaggerate the apparent separation. A positive best correlation at IC 0 is also expected when similarity is maximised over selected formulas; it is not itself detection of a planted return relationship.
+The recovery curves are not monotone in the budget (Figure~\ref{fig:planted-budget}): a formula close to $A$ can enter the top five at one checkpoint and leave it at the next, because each checkpoint re-selects the five best of the current leaderboard on validation, and better-scoring formulas found later on the training segment may displace it.
 
 \subsection{Sensitivity to the Recovery Threshold}
 
-The observed advantage of LLM + MCTS on classical signals comes entirely from A2 and depends on the conventional threshold of 0.7. Table~\ref{tab:threshold} pools A1 and A2 at IC 0.1 and 100,000 evaluations, then asks how many selected sets meet stricter similarity requirements. The selected formulas are unchanged; only the rule for counting a recovery changes. This is a descriptive sensitivity analysis, with no additional tests.
+The advantage of LLM + MCTS on classical signals comes entirely from A2 and depends on the conventional threshold of 0.7. Table~\ref{tab:threshold} pools A1 and A2 at IC 0.1 and 100,000 evaluations.
 
 \begin{table}[H]
 \centering
@@ -1484,97 +1368,37 @@ The observed advantage of LLM + MCTS on classical signals comes entirely from A2
 \end{tabular}
 \end{table}
 
-At 0.9 random search recovers the classical signals most often; the A2 result of LLM + MCTS falls from 5 of 10 at threshold 0.7 to 1 at 0.8 and 0 at 0.9. In the pooled comparison, moving from 0.7 to 0.8 reduces the guided count from 7 to 3, against a change from 3 to 2 for MCTS only. The apparent advantage is concentrated among approximate matches. This supports reading the A2 result as recovery of resemblance rather than of A2 itself, while leaving the registered definition and primary result unchanged. Choosing a new threshold from this ordering would answer a different, retrospectively chosen question.
+At 0.9 random search recovers the classical signals most often; the A2 result of LLM + MCTS falls from 5 of 10 at threshold 0.7 to 1 at 0.8 and 0 at 0.9. LLM + MCTS tends to find formulas that resemble A2 rather than A2 itself.
 
 \subsection{RQ2: Detection Threshold}
-\label{sec:res-detection}
 
 Only A2 has a detection threshold within the levels run: at IC 0.1, LLM + MCTS recovered it in 5 of 10 runs against 0 of 10 at IC 0 (one-sided Fisher $p = 0.016$). This p-value is nominal: adjusted by Holm over the four signals at IC 0.1 it becomes 0.065, so the detection of A2 is suggestive rather than established. A1, A3 and A4 were not detected at any level. Since one signal passed at IC 0.1, the pre-registered extension to IC 0.2 was not triggered. An IC of 0.1 on 60-minute bars is a strong signal; for comparison, the best formulas reported in cross-sectional studies have ICs of about 0.05 \cite{shi2026}.
-
-This detection rule compares a positive-strength cell with its own zero-signal reference, using the greater alternative in \eqref{eq:fisher-greater}. It asks a different question from the two-sided comparison between search configurations. A2 can therefore pass the nominal detection rule without providing a significant primary advantage over MCTS only. Moreover, the threshold is the lowest tested strength satisfying the rule for this formula. It does not locate a sharp boundary at which all signals become detectable, nor establish that a weaker relationship is absent from the real market. The failed detections of other formulas at the same IC are direct evidence that signal form matters alongside strength.
 
 \subsection{Reachability of the Planted Signals}
 
 The design planned to read each result according to whether $A$ lies inside the region covered by the initial blueprints. Structurally, only A4 matches a blueprint pattern (\code{ts\_argmax(?)}). However, the blueprint \code{sub(?, ?)} admits $A - c$ for any constant $c$, which trades exactly like $A$ under the NORMALIZED template, so all four signals are reachable from the initial set; one LLM + MCTS run held \code{ts\_argmin(volume, 10) - 2.0}, a copy of A3, in its top five at 10,000 evaluations. The inside/outside reading is therefore not available, and the results are read per signal only.
 
-This distinction follows from the definition of recovery. Spearman similarity preserves the ordering under a constant shift, so an expression need not reproduce the planted tree literally to satisfy the criterion. Reachability by an equivalent expression establishes that a valid route exists through the grammar; it says little about how much budget that route receives or whether validation keeps its completion. A4's zero final recoveries despite its direct structural match illustrates the latter point. These outcomes cannot be used as a controlled comparison of signals inside and outside the blueprint region.
-
 \subsection{Search Diversity}
 
 The configurations also differ in how broad their leaderboards stay. The median number of distinct expressions among the top 100 fell for MCTS only from 96 at 10,000 evaluations to 30.5 at 100,000, while LLM + MCTS went from 96 to 86 and random search from 96 to 97. MCTS without the LLM concentrates on a few formulas and their variations; the blueprints keep LLM + MCTS spread over many structures.
-
-The final comparison of 86 distinct expressions for the guided search with 30.5 for MCTS only describes a substantial difference in the candidates retained for validation. It gives a mechanism by which guidance can change search behaviour even when the recovery tests do not detect a change in success. Distinct expressions can nevertheless produce very similar series, and a broader shortlist can contain more weak candidates as well as more useful ones. Diversity here describes the leaderboard; its value must be judged by recovery or later returns rather than assumed from the count.
 
 \subsection{Health of the Feedback Round}
 
 In the 90 LLM + MCTS runs of the benchmark, the feedback round failed and fell back to the initial blueprints three times (two replies exceeded the context, one produced no acceptable blueprint); 37 runs needed at least one retry because a reply was cut off. Feedback therefore operated as designed in 87 of 90 runs.
 
-Fallback is different from a missing result: the remaining budget is still spent using the initial set. The final counts consequently evaluate the implemented procedure with its retry and fallback rules, rather than only successful LLM responses. The small number of fallbacks makes a completely inactive feedback stage an implausible explanation of the primary result, but operational completion does not measure whether the new blueprints supplied useful information. The registered comparison evaluates the full guidance procedure and does not isolate feedback from the initial blueprints.
-
 \section{Placebo Distribution}
 \label{sec:res-placebo}
 
-The 19 placebo runs of LLM + MCTS took about 16 hours. Their out-of-sample Sharpe ratios have mean $-0.15$, standard deviation 0.58 and median $-0.38$, range $-0.94$ to 1.04, with 7 of 19 positive. The reported mean statistic is $t \approx -1.15$; it is not used as an additional decision rule here. The spread is close to the planning standard error over 3.5 years, 0.54, although the planning approximation and the empirical placebo distribution have different assumptions. These results do not show a systematic positive centre under this shuffle, but do show that a single no-signal run can reach a Sharpe near 1.
+The 19 placebo runs of LLM + MCTS took 16 hours. Their out-of-sample Sharpe ratios have mean $-0.15$, standard deviation 0.58 and median $-0.38$, range $-0.94$ to 1.04, with 7 of 19 positive (Figure~\ref{fig:placebo}). The mean does not differ from zero ($t \approx -1.15$), and the spread matches the theoretical standard error of a Sharpe ratio over 3.5 years (0.54): these runs show no systematic profit on data without signal, but a single run can still reach a Sharpe ratio near 1 by luck. To obtain $p = 0.05$ the real run had to exceed 1.04; to obtain $p = 0.10$, 0.74.
 
-Table~\ref{tab:placebo-ranks} gives all placebo Sharpes in descending order and inserts the designated real run in its observed place. Sorting the full-period statistics makes the reference for \eqref{eq:pvalue} explicit. The extra precision shown at the real run's boundary is necessary because rounding otherwise creates an apparent tie.
-
-\begin{table}[H]
-\centering
-\caption{Descending placebo Sharpe ratios, with the designated real run inserted}
-\label{tab:placebo-ranks}
-\setstretch{1.05}
-\small
-\begin{tabular}{rcr|rcr}
-\toprule
-\textbf{Place} & \textbf{Series} & \textbf{Sharpe} & \textbf{Place} & \textbf{Series} & \textbf{Sharpe} \\
-\midrule
-1 & Placebo & 1.04 & 11 & Placebo & $-$0.38 \\
-2 & Placebo & 0.74 & 12 & Placebo & $-$0.40 \\
-\textbf{3} & \textbf{Real, seed 1} & \textbf{0.680} & 13 & Placebo & $-$0.42 \\
-4 & Placebo & 0.676 & 14 & Placebo & $-$0.54 \\
-5 & Placebo & 0.56 & 15 & Placebo & $-$0.57 \\
-6 & Placebo & 0.33 & 16 & Placebo & $-$0.61 \\
-7 & Placebo & 0.13 & 17 & Placebo & $-$0.63 \\
-8 & Placebo & 0.11 & 18 & Placebo & $-$0.71 \\
-9 & Placebo & $-$0.22 & 19 & Placebo & $-$0.73 \\
-10 & Placebo & $-$0.32 & 20 & Placebo & $-$0.94 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The real run lies third in the combined ordering, below the placebo outcomes of 1.04 and 0.74. The next placebo is 0.676, which rounds to the same two-decimal value as the real 0.680 but is smaller. Thus there are two exceedances, not three. With this finite reference set, obtaining $p=0.05$ required exceeding the largest placebo Sharpe, 1.04; exceeding 0.74 while remaining below the largest would give $p=0.10$. The rank supports comparison with this particular shuffled-data procedure. It is not a probability that a trading edge exists.
-
-The full-period distribution also masks large variation within evaluation windows. Table~\ref{tab:placebo-windows} reports the placebo mean and standard deviation separately for each window. The summaries use the available window Sharpes; two of the 133 window results have undefined Sharpe, although every concatenated placebo series has a defined full-period statistic.
-
-\begin{table}[H]
-\centering
-\caption{Placebo Sharpe ratios within each walk-forward evaluation window}
-\label{tab:placebo-windows}
-\setstretch{1.1}
-\begin{tabular}{lrrrrrrr}
-\toprule
-\textbf{Window} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{6} & \textbf{7} \\
-\midrule
-Mean & $-$0.06 & $-$0.02 & $-$0.25 & $-$0.01 & $-$0.03 & $-$0.37 & $-$0.19 \\
-Standard deviation & 1.39 & 1.92 & 1.44 & 1.22 & 1.53 & 1.43 & 1.16 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-All window means are slightly negative, but their magnitudes are small relative to the dispersion across placebo sets. Window 2, for example, has mean $-0.02$ and standard deviation 1.92, whereas window 7 has mean $-0.19$ and standard deviation 1.16. A high annualised Sharpe in one short window is therefore quite compatible with the no-signal reference. These summaries describe the variability against which the later window breakdown should be read; they do not define separate window-level tests of the real results.
-
-The placebo and real runs also differ in activity and in the scale of their returns. The placebo median is 48 trades per window, with a range of 0 to 399, compared with 509 for the real LLM + MCTS results. Across the full-period placebo series, annual volatility averages 1.3\%, ranging from 0.6\% to 3.1\%; the designated real seed has volatility 6.6\%. The simultaneous increase in trading and volatility indicates that the portfolios produced from the real history behave differently from those produced from shuffled histories. Neither number identifies the cause: the experiment did not hold the selected portfolios fixed while changing only the path.
-
-Sharpe divides a mean by a standard deviation, so multiplying an already obtained return series by a positive constant leaves its Sharpe unchanged. That scale property does not make the two sets of trading behaviour interchangeable. Costs, selection and the distribution of active dates can differ when the procedure is rerun. The recorded p-value continues to compare complete outputs after costs, but it is calibrated to a shuffle that removes the temporal clustering described in Section~\ref{sec:placebo}. The activity gap supplies a reason to keep that scope visible; it does not establish either profitable discovery or an invalid rank calculation.
-
-The feedback round fell back to the initial blueprints in 8 of 133 placebo runs, all because the reply exceeded the context after three attempts. About 10.6\% of evaluations failed on constant-only expressions. These failures are part of the budgeted procedure, as they are in the real run. A fallback still yields a searched portfolio, and an undefined window Sharpe need not make the concatenated series undefined. Hence all 19 complete placebo statistics remain available for the registered rank comparison.
+The feedback round fell back to the initial blueprints in 8 of 133 placebo runs, all because the reply exceeded the context after three attempts. About 10.6\% of evaluations failed on constant-only expressions, as in every configuration.
 
 \section{Real Walk-Forward Run}
 \label{sec:res-real}
 
 \subsection{RQ2: Real Run Against Placebo}
 
-The real LLM + MCTS run with seed 1 reached an out-of-sample Sharpe ratio of \textbf{0.68}. Two placebo runs were at least as high (1.04 and 0.74), so \eqref{eq:pvalue} gives $p = 3/20 = 0.15$: the real result is not distinguishable from what the procedure produces under the specified bar-shuffle null. The other four seeds reached 0.21, 0.22, 0.47 and 0.26. Seed 1 happens to be the best of the five, so the designated comparison uses the most favourable observed seed, although its identity was fixed before the real run rather than selected afterwards. Figure~\ref{fig:placebo} places that result and the descriptive mean series against the placebo distribution.
+The real LLM + MCTS run with seed 1 reached an out-of-sample Sharpe ratio of \textbf{0.68}. Two placebo runs were at least as high (1.04 and 0.74), so $p = 3/20 = 0.15$: the real result is not distinguishable from what the procedure produces on data without predictable structure. The other four seeds reached 0.21, 0.22, 0.47 and 0.26; seed 1 happens to be the best of the five, so the p-value is, if anything, favourable to the real run.
 
 \begin{figure}[H]
 \centering
@@ -1583,11 +1407,9 @@ The real LLM + MCTS run with seed 1 reached an out-of-sample Sharpe ratio of \te
 \label{fig:placebo}
 \end{figure}
 
-The real statistic is in the upper part of the histogram, yet the placebo tail extends beyond it. In particular, the highest no-signal outcome of 1.04 exceeds the real 0.68, illustrating why a positive OOS Sharpe is insufficient here. The dashed five-seed summary is a different statistic: averaging daily returns can reduce volatility and would require an equally averaged placebo reference for a like-for-like test. Neither the histogram's visual separation from its centre nor the mean-series line changes the registered single-seed rank result.
-
 \subsection{RQ1: Configurations Compared}
 
-Table~\ref{tab:real-seeds} reports the full-period Sharpe of every real configuration and seed. Its final column first averages daily returns over the seeds and then calculates Sharpe on that series. It therefore describes a combined exposure across searches, rather than the arithmetic average of their Sharpe ratios. The deterministic configurations supply one return series each.
+Tables~\ref{tab:real-seeds} and \ref{tab:real} report all configurations. LLM + MCTS, MCTS only and random search are almost identical on the five-seed mean series (0.44, 0.40, 0.46), and the seed-to-seed spread within each configuration (for example $-0.40$ to 0.99 for MCTS only) is far larger than the differences between them (Figure~\ref{fig:seeds}). Every 95\% interval of the Sharpe difference contains zero. The search configurations are strongly correlated with each other ($\rho \approx 0.8$), which makes the comparison as sensitive as the data allow, and still no difference appears. The mean series of LLM + MCTS has a higher Sharpe ratio (0.44) than the average of its five seeds (0.37), because averaging five portfolios lowers volatility; this is why the placebo p-value uses a single seed.
 
 \begin{table}[H]
 \centering
@@ -1609,10 +1431,6 @@ TSMOM & 0.08 & & & & & 0.08 \\
 \end{tabular}
 \end{table}
 
-LLM + MCTS, MCTS only and random search have close Sharpe ratios on their mean series (0.44, 0.40 and 0.46), while the variation across seeds within each procedure is much larger. MCTS only ranges from $-0.40$ to 0.99, spanning both the guided seeds and the buy-and-hold reference. A comparison based on one seed per method could therefore give a very different impression depending on which seeds were reported. The guided mean series has a higher Sharpe, 0.44, than the average of its five seed Sharpes, 0.37, because combining portfolios lowers volatility. These repetitions describe sensitivity to random search choices on one market history; they do not add independent market histories.
-
-Table~\ref{tab:real} compares the mean return series on their common dates using the paired stationary bootstrap of \eqref{eq:bootstrap-percentile}. Positive differences favour LLM + MCTS. The correlation column records the daily co-movement with that configuration, while the last column reports median trades per evaluation window. This combines a measure of comparative precision with a description of how much trading produced the returns.
-
 \begin{table}[H]
 \centering
 \caption{Sharpe ratio of LLM + MCTS minus that of each configuration (mean series), paired stationary bootstrap}
@@ -1633,10 +1451,6 @@ TSMOM & $+$0.37 & [$-$1.05, 1.75] & $-$0.07 & 44 \\
 \end{tabular}
 \end{table}
 
-Every 95\% interval contains zero. Against MCTS only, the estimate of $+0.04$ is accompanied by an interval from $-0.58$ to 0.67; against random search, the estimate is $-0.02$ with an interval from $-0.64$ to 0.59. The observed near equality therefore leaves material effects in either direction unresolved. Strong return correlation, 0.81 and 0.79 respectively, helps the paired comparison by preserving common movements, but cannot remove the uncertainty of a short history. The intervals against buy-and-hold and TSMOM are wider, consistent with their much lower contemporaneous correlations. These descriptive intervals do not supply a placebo calibration for any comparator.
-
-Figure~\ref{fig:seeds} makes the seed spread visible beside each mean-series statistic. The important comparison is the within-configuration dispersion relative to the small distances between the three search summaries.
-
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/seed_sharpe.png}
@@ -1644,13 +1458,9 @@ Figure~\ref{fig:seeds} makes the seed spread visible beside each mean-series sta
 \label{fig:seeds}
 \end{figure}
 
-Random search has both a high seed Sharpe of 0.95 and a negative seed Sharpe of $-0.67$, whereas all guided seeds are positive but lower than that random-search maximum. This makes the choice of which seed to emphasise consequential. The chart supports reporting all runs and the specified mean; it does not show that either the narrower guided spread or a high individual seed will persist on another period.
+The LLM-only configuration has the highest Sharpe ratio, 1.10. It is a single selection from one frozen formula set, without placebo runs, and most of its return comes from windows 1 and 7 (window Sharpe ratios 2.41 and 3.98), as Figure~\ref{fig:window} shows. Its difference from LLM + MCTS is not significant either. Buy-and-hold reached 0.67 and TSMOM 0.08.
 
-The LLM-only configuration has the highest Sharpe ratio, 1.10. It is a single selection from one frozen formula set, without placebo runs, and most of its return comes from windows 1 and 7 (window Sharpe ratios 2.41 and 3.98). Its difference from LLM + MCTS is not distinguishable in the descriptive interval either. Buy-and-hold reached 0.67 and TSMOM 0.08. These rankings identify the outcomes on the observed period; they cannot establish that the LLM-only generator discovers more than chance or is a reliably superior procedure.
-
-To distinguish return scale from return per unit of variability, Table~\ref{tab:real-risk} reports risk and return measures for each mean series. Annual return is the mean daily account return multiplied by 252, and annual volatility is sample daily standard deviation multiplied by $\sqrt{252}$. Whole-period return sums daily returns, because \eqref{eq:daily-return} measures P\&L on initial capital. The annual-return column is consequently an arithmetic annualisation, not CAGR.
-
-Here \emph{largest fall} means the deepest drop of cumulative return below its earlier peak, expressed as a percentage of \emph{initial capital}. It retains that fixed denominator even after the cumulative return rises. This differs from the running-peak maximum drawdown in \eqref{eq:drawdown}, which divides the loss by peak equity. The signed falls in the table must therefore be read using this fixed-capital definition.
+Table~\ref{tab:real-risk} adds the return and risk behind these ratios. Annual return is the mean daily return on initial capital times 252, and annual volatility is the daily standard deviation times $\sqrt{252}$. The largest fall is the deepest drop of the cumulative return below its earlier peak, in percent of \emph{initial} capital; it differs from the maximum drawdown of \eqref{eq:drawdown}, which divides by the peak equity.
 
 \begin{table}[H]
 \centering
@@ -1676,11 +1486,7 @@ All entries except correlation are percentages. Search configurations use the da
 \end{minipage}
 \end{table}
 
-The search configurations trade at a smaller return scale than buy-and-hold. LLM + MCTS earns 2.5\% per year with volatility 5.6\%, compared with 10.5\% and 15.6\% for buy-and-hold, while their largest falls are $-8.3\%$ and $-25.2\%$. Its smaller fall therefore accompanies lower variability and lower return; it is insufficient by itself to show superior downside control at a common risk level. LLM only combines a higher annual return than the search configurations with higher volatility, consistent with its higher realised Sharpe. TSMOM has the same reported volatility as buy-and-hold but a much deeper fall, $-45.1\%$, showing that variability alone does not describe the order in which losses occur.
-
-Positive-day shares are close to half for all configurations. For example, LLM + MCTS has 52.0\% positive days against 55.1\% for buy-and-hold. These frequencies omit the sizes of gains and losses, so they cannot explain the return ordering without the other columns. Likewise, the guided mean series' low correlation of 0.07 with buy-and-hold describes timing of daily returns rather than an independent discovery test. The mean series also smooths seed-specific risk: guided annual volatility ranges from 6.0\% to 7.1\% across seeds, while their largest falls range from $-12.8\%$ to $-7.5\%$. Its combined risk measures therefore do not describe the experience of every individual search.
-
-Figure~\ref{fig:equity} shows the cumulative returns underlying the whole-period column. It allows the endpoint comparison to be read alongside the intervening gains and falls, using the same additive account-return convention.
+LLM + MCTS earned 2.5\% per year with a volatility of 5.6\%, against 10.5\% and 15.6\% for buy-and-hold. Its largest fall was also smaller, $-8.3\%$ against $-25.2\%$, but this goes with a much lower volatility and does not by itself show better risk control. The three search configurations are again close to each other, while TSMOM took the same volatility as buy-and-hold for almost no return.
 
 \begin{figure}[H]
 \centering
@@ -1689,9 +1495,14 @@ Figure~\ref{fig:equity} shows the cumulative returns underlying the whole-period
 \label{fig:equity}
 \end{figure}
 
-Buy-and-hold finishes with 36.4\% cumulative return, compared with 8.6\% for the guided mean series, while LLM only reaches 29.3\%. The guided curve's shallower movements accompany its lower volatility in Table~\ref{tab:real-risk}. The visible paths therefore describe different exposures as well as different endpoints. They do not establish that a less variable curve would retain its performance if enlarged to the same risk as buy-and-hold, nor do they change the placebo result for the designated seed.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/window_sharpe.png}
+\caption{Out-of-sample Sharpe ratio by window (mean over seeds)}
+\label{fig:window}
+\end{figure}
 
-Table~\ref{tab:real-windows} breaks the Sharpe results down by the six-month evaluation periods, and Figure~\ref{fig:window} subsequently shows the same comparisons graphically. These table entries are means of available seed Sharpes \emph{within} a window. They differ from calculating Sharpe on a mean daily return series, and neither operation allows the full-period Sharpe to be obtained by averaging window Sharpes.
+Window by window (Figure~\ref{fig:window} and Table~\ref{tab:real-windows}), the three search configurations were positive in windows 1 and 7 and negative in window 6 (first half of 2025). LLM + MCTS and MCTS only were also positive in window 5, where random search lost, and MCTS only lost in window 2. Buy-and-hold has the opposite profile in several windows: it lost in window 1 (second half of 2022, a falling market) and gained in windows 2, 4 and 7.
 
 \begin{table}[H]
 \centering
@@ -1719,98 +1530,9 @@ Windows run from the second half of 2022 through the second half of 2025. MCTS o
 \end{minipage}
 \end{table}
 
-The first falling-market window contrasts sharply with the final rising-market window. In the second half of 2022, buy-and-hold has Sharpe $-1.43$, while all three searches are positive, including 1.01 for LLM + MCTS. In the second half of 2025, buy-and-hold reaches 2.45 and all searches are again positive, but their Sharpes are lower. These two endpoints cannot be reduced to a persistent long-market exposure, consistent with the low guided correlation with buy-and-hold. They also do not establish reliable adaptation to rising and falling markets, since they are individual historical episodes.
-
-The intermediate windows show why that distinction matters. During 2023 the summaries of LLM + MCTS and random search stay close to zero, whereas MCTS only loses in the first half, with $-1.12$; buy-and-hold gains in that half, with 1.02. In the second half of 2024, guided search and MCTS only have positive Sharpes of 0.79 and 1.05, but random search loses with $-0.54$. In the first half of 2025 all three searches lose despite positive buy-and-hold and TSMOM results. Thus the shared search performance changes with the period, without identifying one procedure that dominates across phases. These phase descriptions use the observed window outcomes rather than a regime classifier fitted to explain them.
-
-The LLM-only return concentration is especially pronounced: its mean-series returns are 13.3\% in window 1 and 19.2\% in window 7, against 29.3\% over the whole period. Gains in these two windows therefore outweigh the net contribution of the intervening windows. Its high full-period Sharpe should be read with that concentration and the absence of a placebo in view. The graphical comparison in Figure~\ref{fig:window} makes the common strong and weak periods easier to compare across configurations.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/window_sharpe.png}
-\caption{Out-of-sample Sharpe ratio by window (mean over seeds)}
-\label{fig:window}
-\end{figure}
-
-The figure shows the common search losses in window 6 and the large LLM-only results in windows 1 and 7. In window 4, buy-and-hold reaches 1.30 while guided search is near zero at $-0.07$, illustrating how a positive market phase need not benefit the selected formulas. The large placebo window dispersions in Table~\ref{tab:placebo-windows} give context for these fluctuations. A window peak or a visual reversal is a description of the observed path, rather than evidence from an additional significance test.
-
-Window means can conceal disagreement among seeds evaluated on exactly the same prices. Table~\ref{tab:guided-seed-windows} therefore reports every LLM + MCTS seed--window Sharpe. The row fixes the random seed and follows it through time; the column fixes the market period and shows variation from the search decisions.
-
-\begin{table}[H]
-\centering
-\caption{LLM + MCTS: annualised OOS Sharpe for each seed and window}
-\label{tab:guided-seed-windows}
-\setstretch{1.1}
-\begin{tabular}{crrrrrrr}
-\toprule
-\textbf{Seed / window} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{6} & \textbf{7} \\
-\midrule
-1 & 1.12 & $-$0.12 & 0.84 & $-$0.07 & 2.75 & $-$1.94 & 2.25 \\
-2 & 0.65 & $-$0.93 & $-$0.44 & $-$0.53 & 0.78 & $-$0.34 & 2.00 \\
-3 & 1.58 & $-$0.03 & 0.07 & $-$0.94 & $-$0.54 & $-$0.21 & 0.36 \\
-4 & 0.92 & 0.05 & $-$0.49 & $-$0.03 & $-$0.08 & $-$1.25 & 2.59 \\
-5 & 0.77 & 0.20 & $-$0.09 & 1.22 & 1.06 & $-$1.41 & $-$1.95 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The final window has a positive mean but includes seed 5 at $-1.95$, compared with seed 4 at 2.59. Likewise, in window 5 the designated seed reaches 2.75 while seed 3 has $-0.54$. A favourable window for the average search therefore need not be favourable for a particular run. Some market effects are more consistent: every seed is positive in window 1 and negative in window 6. Together these patterns show both common exposure to the market period and sensitivity to the portfolio chosen within it. They do not identify a seed that can be chosen in advance to avoid the weak windows.
-
-The return correlations in Table~\ref{tab:configuration-correlations} help explain the shared movements. They are Pearson correlations of aligned daily mean series over the full evaluation period, using \eqref{eq:pearson}. Abbreviated column headings keep the matrix readable; the rows identify the corresponding configurations.
-
-\begin{table}[H]
-\centering
-\caption{Daily return correlations between configuration mean series}
-\label{tab:configuration-correlations}
-\setstretch{1.1}
-\small
-\begin{tabularx}{\textwidth}{@{}Lrrrrrr@{}}
-\toprule
-\textbf{Configuration} & \textbf{L+M} & \textbf{MCTS} & \textbf{Random} & \textbf{LLM} & \textbf{B--H} & \textbf{TSMOM} \\
-\midrule
-LLM + MCTS (L+M) & 1.00 & 0.81 & 0.79 & 0.65 & 0.07 & $-$0.07 \\
-MCTS only & & 1.00 & 0.71 & 0.53 & 0.20 & $-$0.11 \\
-Random search & & & 1.00 & 0.71 & 0.32 & $-$0.02 \\
-LLM only & & & & 1.00 & 0.25 & $-$0.06 \\
-Buy-and-hold (B--H) & & & & & 1.00 & $-$0.07 \\
-TSMOM & & & & & & 1.00 \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-Correlations of 0.81 between the two MCTS procedures and 0.79 between guided and random search are consistent with their common grammar, scoring, validation and trading rules leading to related exposures. Even MCTS only and random search have correlation 0.71. Different ways of allocating attempts thus need not produce economically distinct portfolios. This does not identify which formulas cause the co-movement, nor show that LLM proposals are redundant in every run. For the performance comparison, common movements can cancel in the paired difference, as \eqref{eq:variance-paired} explains. That makes the unresolved intervals more informative than an unpaired comparison would be, while still leaving substantial effects compatible with the available dates.
-
-Correlation between seeds is a different form of dependence. Table~\ref{tab:seed-correlations} summarises all ten seed pairs within each search configuration. Every pair uses the same history and procedure, with only the random search path changed.
-
-\begin{table}[H]
-\centering
-\caption{Daily return correlations between seeds of each search configuration}
-\label{tab:seed-correlations}
-\setstretch{1.1}
-\begin{tabular}{lrrr}
-\toprule
-\textbf{Configuration} & \textbf{Mean} & \textbf{Minimum} & \textbf{Maximum} \\
-\midrule
-LLM + MCTS & 0.62 & 0.52 & 0.71 \\
-MCTS only & 0.32 & 0.09 & 0.57 \\
-Random search & 0.57 & 0.31 & 0.92 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The guided seeds move together more consistently than the unguided MCTS seeds: their mean pairwise correlations are 0.62 and 0.32. Random search lies between them in its mean, 0.57, yet includes a pair as highly correlated as 0.92. These correlations explain why averaging seeds can smooth some movements while retaining much of the exposure common to the procedure. A lower seed correlation does not itself indicate a better search, and correlated repetitions do not multiply the amount of independent market evidence. The table describes reproducibility of daily outcomes under random choices, alongside the outcome variation already visible in Table~\ref{tab:guided-seed-windows}.
-
-\subsection{Descriptive Combination with Buy-and-Hold}
-
-The low guided correlation with buy-and-hold motivates a descriptive look at combining them. In the recorded 50/50 combination, the LLM + MCTS return series is first scaled to match buy-and-hold volatility, and equal weights are then applied to the two series. The scaling uses volatility from the whole evaluation period. It therefore looks ahead and is not an allocation rule that could have been executed as specified at the start of that period. No placebo was run for the combination.
-
-Using the guided mean series, the combination has Sharpe 0.76 and largest fall $-15.8\%$, compared with 0.67 and $-25.2\%$ for buy-and-hold alone. The five combinations using individual guided seeds have Sharpes of 0.92, 0.59, 0.62, 0.75 and 0.68, respectively. Two of the five finish with lower Sharpe than buy-and-hold alone. The observed smoothing is consistent with imperfectly aligned daily returns, but is sensitive to which search is combined and benefits from hindsight in setting the scale. It is an observation about possible diversification, with the same fixed-capital definition of largest fall as above; it supplies no additional evidence of discovery or an established improvement available to an investor.
-
 \subsection{Feedback Round in the Real Run}
 
 In the 35 real LLM + MCTS runs, the feedback round fell back to the initial blueprints twice (context exceeded) and needed a retry in 17 runs. Evaluation failures on constant-only expressions were 10.6\% for LLM + MCTS and 8.2\% for MCTS only. The real run took 3 hours 37 minutes for LLM + MCTS and 3 hours 46 minutes for the five other configurations together.
-
-The real-run fallbacks have the same operational meaning as in the controls: the procedure completes its budget with the initial blueprints. Retries are common enough to be relevant to execution time, even though most runs ultimately receive feedback blueprints. The evaluation-failure difference also means that equal attempt budgets do not give equal numbers of useful candidate scores. These records help identify what was actually compared. They cannot determine whether removing failures or changing the feedback rules would improve recovery or OOS performance without running a different experiment.
 
 \ifdsr
 \subsection{Supplementary: Deflated Sharpe Ratio}
@@ -1822,27 +1544,12 @@ The Deflated Sharpe Ratio \cite{bailey2014} asks whether a Sharpe ratio exceeds 
 \section{Leakage Through the LLM's Weights}
 \label{sec:leakage}
 
-The model may have read texts about the Vietnamese market in 2020--2025, which overlaps the evaluation history. Its training cut-off is not published, and its release in early 2026 does not rule out exposure to that history. The leakage probe therefore asks a narrower empirical question: can the model supply useful monthly price levels or directions when asked directly? These probes were made at temperature zero with reasoning disabled. They test recall elicited by those prompts, rather than exhaustively inspecting information stored in the weights.
+The model may have read texts about the Vietnamese market in 2020--2025, the period it is evaluated on. Its training cut-off is not published, and the model was released in early 2026. Asked for month-end VN30 levels for 72 months of 2020--2025, it answered almost constants (12 distinct values for 60 months; one value repeated 27 times) and refused or repeated years from April 2025. Its mean relative error (0.197) was worse than guessing the true mean every month (0.183), and its monthly up/down calls were right 48.6\% of the time, below always predicting the majority class (58.3\%). The model therefore carries no usable information about the VN30 price path at a monthly scale. Subtler leakage, such as knowledge of which formulas worked, cannot be excluded, but blueprints were generated with the market name hidden and without any data.
 
-Asked for month-end VN30 levels for 72 months of 2020--2025, the model answered almost constants: it used 12 distinct values for the 60 months of 2020--2024, and repeated 1085.67 on 27 occasions. From April 2025 it refused or repeated years. These repetitions matter because a plausible index level is not equivalent to recalling its path. A nearly constant response can look reasonable in scale while missing the changes needed to anticipate a return. Refusals also leave an incomplete record, so the requested months and the observations used to measure numeric error have different denominators.
-
-On the 64 responses containing numbers, mean relative error was 0.197, worse than the 0.183 obtained by predicting the true mean every month. The constant comparator uses hindsight to describe a simple reference level; it is not a forecasting strategy. The comparison nevertheless shows that the model's changing numeric answers do not improve on that reference in this sample. Their correlation with observed levels in 2020--2024 was 0.37, arising from small shifts in the guessed level between years. This modest positive co-movement can coexist with poor relative error and little useful within-year recall. Correlation of price levels also differs from predicting the subsequent change.
-
-The direction probe makes that distinction explicit. Monthly up/down calls were right 48.6\% of the time, below the 58.3\% obtained by always predicting the majority class; the model answered ``down'' in 82\% of its calls. A strong preference for one direction can therefore produce a seemingly substantive answer while underperforming a simple class-frequency reference. The accuracy comparison supplies no evidence of useful monthly direction recall under this elicitation. It does not test whether the model could profitably trade at the study's bar frequency, and no significance test is attached to these descriptive probe scores.
-
-The numerical reference is the month-end close of the available futures series, whereas the questions name VN30. The two levels can differ, so the probe is not an exact audit of index quotations. Taken together, the repeated levels, poor error comparison and weak direction accuracy show no usable recall of the monthly path in this exercise. Subtler leakage, such as knowledge of which formulas worked, cannot be excluded. In the discovery runs the market name was hidden and the initial blueprints were generated without market data; feedback later contained training summaries only. These restrictions limit explicit channels of future information without establishing that all relevant prior knowledge is absent from the model.
-
-\clearpage
 \section{Summary of Results}
 \label{sec:results-summary}
 
-For RQ1, the controlled benchmark shows no detectable difference in recovery between LLM-guided MCTS and MCTS without the LLM under the registered comparisons. The observed advantage on the classical formulas is concentrated in intraday momentum and weakens when recovery requires closer resemblance. Guidance broadens the retained candidates, but the evidence does not establish that this change improves recovery. The graded similarities describe partial resemblance without changing that answer.
-
-The real-data comparison is consistent with this result at its available resolution. The search configurations have close mean-series performance, and the paired intervals leave improvements and losses unresolved. Variation across seeds and periods is substantial, while correlated daily returns suggest related exposures from the shared grammar and evaluation rules. The favourable LLM-only outcome comes from a single frozen formula set, depends heavily on the opening and closing evaluation windows, and lacks its own placebo calibration.
-
-For RQ2, the designated real run is not distinguishable from the full procedure applied to shuffled histories. Placebo outcomes exceed its positive return per unit of variability, so it does not establish discovery on VN30F1M under the specified reference. The positive control gives limited reassurance about sensitivity: intraday momentum meets the nominal detection rule, while other formulas at the same strength remain undetected. Weaker relationships and relationships the procedure cannot recover reliably remain open possibilities.
-
-The descriptive results explain the realised portfolios without changing either answer. Smaller falls accompany lower variability for the searches. The combination with buy-and-hold illustrates possible diversification, but uses future volatility and has no placebo. Feedback mostly completes, and the leakage probe shows no useful monthly recall under its prompts; neither establishes predictive skill. The negative result is therefore bounded by the tested market, procedure and detection limits.
+On RQ1, no difference in recovery between LLM + MCTS and MCTS only was detected on the planted signals, and on real data every interval of the Sharpe difference contains zero. On RQ2, the real run reached a Sharpe ratio of 0.68, which is not distinguishable from the placebo runs ($p = 0.15$). The procedure can recover a signal it is given only in part: of the four planted signals, only A2 passed the detection rule, at IC 0.1 and nominally. The results therefore bound what this procedure can find on VN30F1M; they do not show that the market contains nothing to find.
 
 %══════════════════════════════════════════════════════════════════════════════
 \chapter{DISCUSSION}
