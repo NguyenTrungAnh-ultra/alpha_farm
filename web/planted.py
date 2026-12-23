@@ -2,7 +2,8 @@
 Read-only view of the planted-signal result folder of the RQ1 system (`<results>/THESIS_PLANTED_DIR`).
 
 Nothing here writes: files are opened for reading only, and missing or half-written files give empty
-results. Only the one folder named by THESIS_PLANTED_DIR is ever read.
+results. Only two folders are ever read: THESIS_PLANTED_DIR (the main run) and SUPPLEMENT_PLANTED_DIR (the
+supplementary run on new seeds, reported separately and never pooled with the main run).
 """
 
 import json
@@ -17,6 +18,7 @@ from strategy_workflows.RunRQ1 import DETECTION_BUDGET, DETECTION_CONFIG
 from strategy_workflows.Statistics import fisher_p_greater, wilson_interval
 
 THESIS_PLANTED_DIR = 'planted_rq1'
+SUPPLEMENT_PLANTED_DIR = 'planted_rq1_ext'
 FORMULAS_FILE = 'planted_formulas.json'
 DETECTION_FILE = 'detection_thresholds.csv'
 SUMMARY_FILE = 'summary.csv'
@@ -27,6 +29,10 @@ A_KINDS = {'classical': 'kinh điển', 'random': 'lạ (sinh ngẫu nhiên)'}
 
 def thesis_dir(root: str) -> str:
     return os.path.join(root, THESIS_PLANTED_DIR)
+
+
+def supplement_dir(root: str) -> str:
+    return os.path.join(root, SUPPLEMENT_PLANTED_DIR)
 
 
 def read_json(path: str):

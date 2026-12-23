@@ -43,6 +43,7 @@
 {% else %}
 <p><b>{{ cap.planted_threshold.label }} — {{ cap.planted_threshold.title }}.</b>{{ badge(cap.planted_threshold.role) }} {{ t.PLANTED_PENDING }}</p>
 {% endif %}
+{% if supplement_note %}<p>{{ supplement_note }} <a href="/results/rq1">{{ t.PLANTED_SUPPLEMENT_LINK }}</a></p>{% endif %}
 </div>
 
 <div class="tablebox scroll">

@@ -9,8 +9,8 @@ Edge fields: from, to, label (optional), dashed (optional), arc (optional: draw 
     of anchor sides, from / to), dx_to (optional shift of the arrival point along its side), label_at (optional
     x, y, anchor of the label).
 THESIS holds the header card; each research question lists the node ids it highlights on hover.
-Nodes in DERIVED_NODES take status and note from the result files (`derived_states`); the status written in NODES
-is the one shown when no availability is given.
+Nodes named by `derived_states` take status and note from the result files; the status written in NODES is the
+one shown when no availability is given.
 """
 
 import re
@@ -20,16 +20,18 @@ from typing import Dict, List, Optional
 from markupsafe import Markup, escape
 
 from strategy_workflows.BlueprintGeneration import MAX_GENERATED_TOKENS, MAX_REPLY_ATTEMPTS
+from strategy_workflows.PlantedSignal import Segments
 from strategy_workflows.SearchConfigs import BudgetPlan
-from web.thesis import num
+from utilities.AppConfig import MIN_TRADES
+from web.thesis import BLUEPRINT_COUNT, num
 
 NODE_WIDTH = 200
 NODE_HEIGHT = 84
 LABEL_CHARS = 25
 VIEW_WIDTH = 940
 VIEW_HEIGHT = 770
-BLUEPRINT_COUNT = 20
 PLAN = BudgetPlan()
+PLANTED_SEGMENTS = Segments()
 
 THESIS = {
     'title': 'LLM-Guided, Dimension-Constrained Monte Carlo Tree Search for Formulaic Alpha Discovery '
@@ -62,7 +64,8 @@ THESIS = {
         'cấu hình chỉ mô tả.',
         'Kiểm soát âm: 19 bộ placebo xáo lợi suất (RQ2). Kiểm soát dương: bài cài tín hiệu, dùng cho cả RQ1 (so '
         'sánh) và RQ2 (ngưỡng phát hiện).',
-        'Kiểm định SPA và Deflated Sharpe (dự kiến); HMM chỉ mô tả rủi ro.',
+        'Kiểm định placebo thay cho kiểm định SPA; Deflated Sharpe chỉ là phần bổ sung tuỳ chọn, không có trong bản '
+        'nộp; HMM chỉ mô tả rủi ro.',
         'Đóng băng mọi lựa chọn trước, chạy dữ liệu thật đúng một lần.',
     ],
 }
@@ -103,8 +106,8 @@ NODES: List[Dict] = [
          f'{BLUEPRINT_COUNT} blueprint đóng băng chia đều {num(PLAN.phase_a)} vòng MCTS, mỗi blueprint '
          f'{num(PLAN.phase_a // BLUEPRINT_COUNT)} vòng, trên đoạn học (từ 2018-08 đến 12 tháng trước đoạn đánh giá).',
          'MCTS điền các ô `?`; UCT trên reward lớn nhất.',
-         'Reward sharpe = (0.6·clip(Sharpe/3, 0, 1) + 0.4·min(|IC|/0.15, 1)) × (1 − tương quan lớn nhất với các công '
-         'thức đã tìm thấy); IC lấy trên z-score.',
+         'Reward sharpe = 0.6·clip(Sharpe/3, 0, 1) + 0.4·min(|IC|/0.15, 1); phần Sharpe bằng 0 khi có dưới '
+         f'{MIN_TRADES} giao dịch. Với khuôn NORMALIZED, IC lấy trên z-score.',
          'Mã: `strategy_workflows/SearchConfigs.py` (chia ngân sách), `strategy_workflows/MCTSEngine.py`.']},
     {'id': 'feedback', 'label': 'a2. Phản hồi LLM (một vòng)', 'group': 'window', 'status': 'done', 'x': 250, 'y': 190,
      'note': 'mã xong',
@@ -153,9 +156,14 @@ NODES: List[Dict] = [
     {'id': 'rq2_planted', 'label': 'Bài cài tín hiệu (RQ1, RQ2)', 'group': 'compare', 'status': 'todo',
      'x': 20, 'y': 640, 'link': '/results/planted',
      'details': [
-         'Cài bốn tín hiệu A (hai kinh điển, hai lạ) vào dữ liệu xáo với IC mục tiêu 0 / 0.05 / 0.1, chia đoạn như cửa sổ 1, bộ blueprint đã đóng băng, reward `sharpe`.',
+         'Cài bốn tín hiệu A (hai kinh điển, hai lạ) vào dữ liệu xáo với IC mục tiêu 0 / 0.05 / 0.1, bộ blueprint đã '
+         'đóng băng, reward `sharpe`.',
+         f'Chia đoạn: học {PLANTED_SEGMENTS.search_start} → {PLANTED_SEGMENTS.train_end}, kiểm định '
+         f'{PLANTED_SEGMENTS.validation_start} → {PLANTED_SEGMENTS.search_end}, đánh giá '
+         f'{PLANTED_SEGMENTS.eval_start} → {PLANTED_SEGMENTS.eval_end}.',
          'RQ2: ngưỡng phát hiện của LLM + MCTS theo từng A, mức IC thấp nhất có tỷ lệ tìm lại gần cao hơn IC 0 (Fisher một phía).',
-         'RQ1: cùng bài đó chạy với các cấu hình khác nhau để so LLM + MCTS với MCTS không LLM.']},
+         'RQ1: cùng bài đó chạy với các cấu hình khác nhau để so LLM + MCTS với MCTS không LLM.',
+         'Chạy bổ sung trên 40 seed mới cho A1 và A2, phân tích riêng (Bảng 4.9).']},
     {'id': 'rq1', 'label': 'RQ1: vai trò của LLM', 'group': 'compare', 'status': 'todo', 'x': 250, 'y': 640,
      'link': '/results/rq1',
      'details': [
@@ -188,17 +196,33 @@ EDGES: List[Dict] = [
      'label': '↻ lặp lại cho cửa sổ kế tiếp', 'label_at': (215, 395, 'start')},
 ]
 
-# Nodes whose status follows the result files; see `derived_states`.
-DERIVED_NODES = ('rq2_planted', 'rq1', 'rq2_placebo')
+# Comparison nodes: not done until their own result files exist.
+COMPARISON_NODES = ('rq2_planted', 'rq1', 'rq2_placebo')
+# Nodes whose code exists either way; only the note says whether it has run on the real data.
+SEARCH_NODES = ('mcts_a', 'feedback', 'mcts_b', 'trade')
 
 
-def derived_states(availability: Dict[str, bool]) -> Dict[str, Dict[str, str]]:
+def derived_states(availability: Dict[str, bool], facts: Optional[Dict] = None) -> Dict[str, Dict[str, str]]:
     """
-    Status and note of the comparison nodes from the same file checks the progress table uses: the planted-signal
-    benchmark (`planted_detection`), its primary tests (`rq1_primary`), the walk-forward comparison
-    (`wf_comparison`) and the placebo sets (`placebo_runs`, plus `placebo_real` once the real run is in).
+    Status and note of the nodes that depend on result files, from the same file checks the progress table uses:
+    the freeze record (`frozen`), the real walk-forward run (`wf_real`), the planted-signal benchmark
+    (`planted_detection`), its primary tests (`rq1_primary`), the walk-forward comparison (`wf_comparison`) and the
+    placebo sets (`placebo_runs`, plus `placebo_real` once the real run is in). `facts` carries what the notes quote:
+    `frozen_commit` and `oos_days`; a missing one is left out of the note.
     """
-    states = {key: {'status': 'todo', 'note': ''} for key in DERIVED_NODES}
+    facts = facts or {}
+    frozen, real = availability.get('frozen'), availability.get('wf_real')
+    states = {key: {'status': 'todo', 'note': ''} for key in COMPARISON_NODES + ('freeze', 'oos')}
+    states['blueprints'] = {'status': 'done',
+                            'note': f"bộ {BLUEPRINT_COUNT} blueprint, {'đã' if frozen else 'chờ'} đóng băng"}
+    for key in SEARCH_NODES:
+        states[key] = {'status': 'done', 'note': 'đã chạy trên dữ liệu thật' if real else 'mã xong'}
+    if frozen:
+        commit = facts.get('frozen_commit')
+        states['freeze'] = {'status': 'done', 'note': 'đã đóng băng' + (f", commit {commit[:7]}" if commit else '')}
+    if real:
+        days = facts.get('oos_days')
+        states['oos'] = {'status': 'done', 'note': 'đã chạy đúng một lần' + (f", {num(days)} ngày" if days else '')}
     if availability.get('planted_detection'):
         states['rq2_planted'] = {'status': 'done', 'note': 'đã có kết quả'}
     if availability.get('rq1_primary'):
@@ -270,13 +294,13 @@ def edge_geometry(edge: Dict, by_id: Dict[str, Dict]) -> Dict:
         'lx': x2 + 6, 'ly': mid + 40 if edge.get('label') else mid, 'anchor': 'start'})
 
 
-def build_view(availability: Optional[Dict[str, bool]] = None) -> Dict:
+def build_view(availability: Optional[Dict[str, bool]] = None, facts: Optional[Dict] = None) -> Dict:
     """
     Template context: nodes with wrapped labels, edges with geometry, group boxes, legend. With `availability`
-    (the page's result-file checks) the nodes in DERIVED_NODES take their status and note from `derived_states`.
+    (the page's result-file checks) the nodes named by `derived_states` take their status and note from it.
     """
     by_id = {n['id']: n for n in NODES}
-    derived = derived_states(availability) if availability is not None else {}
+    derived = derived_states(availability, facts) if availability is not None else {}
     nodes = []
     for n in NODES:
         n = dict(n, **derived.get(n['id'], {}))

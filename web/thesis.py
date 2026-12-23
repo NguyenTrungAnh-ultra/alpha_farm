@@ -17,6 +17,9 @@ from strategy_workflows.SearchConfigs import BudgetPlan
 from strategy_workflows.Statistics import FISHER_ALPHA
 from utilities.AppConfig import MCTS_MAX_DEPTH
 
+# Size of the initial blueprint set; LLM + MCTS rotates through them during phase A.
+BLUEPRINT_COUNT = 20
+
 def num(n) -> str:
     """Integer with '.' as the thousands separator (Vietnamese convention)."""
     return f"{int(n):,}".replace(',', '.')
@@ -41,7 +44,7 @@ WF_TITLE = 'Kết quả: chuỗi ngoài mẫu (walk-forward)'
 CHAPTERS: List[Dict] = [
     {'number': 1, 'title': 'Tổng quan', 'path': '/', 'status': 'done'},
     {'number': 2, 'title': 'Dữ liệu', 'path': '/data', 'status': 'done'},
-    {'number': 3, 'title': 'Phương pháp', 'path': '/method', 'status': 'progress'},
+    {'number': 3, 'title': 'Phương pháp', 'path': '/method', 'status': 'done'},
     {'number': 4.1, 'title': PLANTED_TITLE, 'path': '/results/planted', 'needs': 'planted_detection'},
     {'number': 4.2, 'title': PLACEBO_TITLE, 'path': '/results/placebo', 'needs': 'placebo_runs'},
     {'number': 4.3, 'title': RQ1_TITLE, 'path': '/results/rq1', 'needs': 'rq1_primary'},
@@ -76,6 +79,8 @@ ITEMS: List[Dict] = [
     {'key': 'rq1_primary', 'role': 'chính', 'label': 'Bảng 4.4',
      'title': 'LLM + MCTS so với MCTS không LLM: bốn phép Fisher hai phía chỉnh Holm', 'chapter': '/results/rq1',
      'rq': 'RQ1', 'needs': 'rq1_primary'},
+    {'key': 'rq1_supplement', 'role': 'phụ', 'label': 'Bảng 4.9', 'title': 'Chạy bổ sung trên seed mới: A1 và A2',
+     'chapter': '/results/rq1', 'rq': 'RQ1, RQ2', 'needs': 'rq1_supplement'},
     {'key': 'rq1_budget', 'role': 'phụ', 'label': 'Hình 4.3', 'title': 'Tỷ lệ tìm lại gần theo ngân sách, từng A',
      'chapter': '/results/rq1', 'rq': 'RQ1', 'needs': 'rq1_summary'},
     {'key': 'rq1_coverage', 'role': 'chẩn đoán', 'label': 'Bảng 4.5',
@@ -114,8 +119,8 @@ BLUEPRINT_CAPTION = ('Bộ blueprint ban đầu do LLM sinh một lần và đư
 CONFIGS_CAPTION = ('Các cấu hình tiêu cùng một ngân sách đánh giá và kết thúc bằng cùng phép chọn top-5 trên đoạn kiểm định, '
                    'nên khác biệt chỉ nằm ở cách sinh ứng viên.')
 FEEDBACK_CAPTION = 'Một lượt của LLM + MCTS (một cửa sổ walk-forward hoặc một lượt bài cài tín hiệu).'
-SPACE_CAPTION = ('Blueprint thu vùng tìm kiếm: "sớm hơn" chỉ đúng khi tín hiệu nằm trong vùng đó. Số tính bằng cách đếm chính xác '
-                 'theo luật của MCTS, không đếm tham số khuôn.')
+SPACE_CAPTION = ('Blueprint thu vùng tìm kiếm. Số tính bằng cách đếm chính xác theo luật của MCTS, không đếm tham số '
+                 'khuôn.')
 
 CONFIG_ROWS: List[Dict[str, str]] = [
     {'name': 'LLM + MCTS có phản hồi', 'key': 'llm_mcts',
@@ -146,11 +151,11 @@ PLANTED_METHOD = [
 PLANTED_SIGNALS_RQ = ('Mô tả cho RQ2: bốn tín hiệu mà quy trình được yêu cầu tìm lại. Hai tín hiệu kinh điển là công thức '
                       'quen thuộc; hai tín hiệu lạ do máy sinh ngẫu nhiên với số toán tử cho trước, sau khi loại những công thức '
                       'không dừng, quá đông hoặc trùng dạng với hai tín hiệu kinh điển.')
-PLANTED_THRESHOLD_RQ = ('Trả lời RQ2: với từng A, mức IC thấp nhất mà quy trình LLM + MCTS tìm lại gần A nhiều hơn khi không '
+PLANTED_THRESHOLD_RQ = ('Trả lời RQ2 (lần chạy đầu): với từng A, mức IC thấp nhất mà quy trình LLM + MCTS tìm lại gần A nhiều hơn khi không '
                         'cài gì (kiểm định Fisher một phía so với IC 0).')
-PLANTED_TABLE_RQ = ('Bổ sung cho RQ2: số seed tìm lại gần trên số seed của LLM + MCTS, theo A và IC mục tiêu, kèm khoảng tin '
+PLANTED_TABLE_RQ = ('Bổ sung cho RQ2 (lần chạy đầu): số seed tìm lại gần trên số seed của LLM + MCTS, theo A và IC mục tiêu, kèm khoảng tin '
                     'cậy Wilson 95% và p Fisher một phía so với IC 0. Không dùng một mình để kết luận.')
-PLANTED_NEAR_RQ = ('Bổ sung cho RQ2: cùng số liệu với Bảng 4.3, mỗi ô là một A. Đường nét đứt là khoảng tin cậy Wilson 95%.')
+PLANTED_NEAR_RQ = ('Bổ sung cho RQ2 (lần chạy đầu): cùng số liệu với Bảng 4.3, mỗi ô là một A. Đường nét đứt là khoảng tin cậy Wilson 95%.')
 PLANTED_PENDING = ('chưa có. Cần chạy `main.py rq1 search` rồi `main.py rq1 summary` để có kết quả bài cài tín hiệu của '
                    'RQ1.')
 PLANTED_FORMULAS_PENDING = 'chưa có. Cần `main.py rq1 formulas` (tệp planted_formulas.json).'
@@ -180,7 +185,7 @@ def seed_phrase(seeds: Optional[int]) -> str:
 def rq1_design(seeds: Optional[int]) -> List[str]:
     """The three design sentences of the RQ1 page; `seeds` is the seed count per cell read from summary.csv."""
     return [
-        f"Bốn tín hiệu A (Bảng 4.1) được cài vào dữ liệu xáo ở từng mức IC mục tiêu; mỗi cấu hình chạy {seed_phrase(seeds)} cho mỗi A; "
+        f"Bốn tín hiệu A (Bảng 4.1) được cài vào dữ liệu xáo ở từng mức IC mục tiêu; ở lần chạy đầu mỗi cấu hình chạy {seed_phrase(seeds)} cho mỗi A; "
         'IC 0 không cài gì nên một lượt được chấm với cả bốn A.',
         f'Mỗi lượt ghi lại top-5 tại các mốc ngân sách; mốc {num(BudgetPlan().phase_a)} là hết giai đoạn A, trước phản hồi của '
         'LLM. Tìm lại gần nghĩa là top-5 có công thức với |Spearman| ≥ ' + f'{NEAR_CORRELATION:g}' + ' với A.',
@@ -190,15 +195,24 @@ def rq1_design(seeds: Optional[int]) -> List[str]:
     ]
 
 
-RQ1_PRIMARY_RQ = ('Trả lời RQ1: LLM + MCTS có tìm lại gần A khác MCTS không LLM không (hai phía), tại hai mốc ngân sách, chia '
+RQ1_PRIMARY_RQ = ('Trả lời RQ1 (lần chạy đầu): LLM + MCTS có tìm lại gần A khác MCTS không LLM không (hai phía), tại hai mốc ngân sách, chia '
                   'theo loại A. Phép so chính duy nhất; p đã chỉnh Holm cho cả bốn phép.')
-RQ1_BUDGET_RQ = ('Bổ sung cho RQ1: tỷ lệ tìm lại gần theo ngân sách ở IC {ic:g}, mỗi ô là một A, mỗi đường là một cấu hình, '
+RQ1_SUPPLEMENT_RQ = ('Bổ sung cho RQ1 và RQ2: ba phép thử trên seed mới, ở IC ' + f'{PRIMARY_IC:g}' + ' và mốc '
+                     + num(DETECTION_BUDGET) + ' vòng. Không dùng một mình để kết luận.')
+RQ1_SUPPLEMENT_HEADERS = ['Câu hỏi', 'So sánh', 'Nhóm thử: tìm lại gần (Wilson 95%)',
+                          'Nhóm đối chứng: tìm lại gần (Wilson 95%)', 'p Fisher', 'p chỉnh Holm']
+RQ1_SUPPLEMENT_PENDING = ('chưa có. Cần kết quả chạy bổ sung và `main.py rq1 summary --out-dir results/'
+                          'planted_rq1_ext`.')
+PLANTED_SUPPLEMENT_LINK = 'Xem Bảng 4.9 ở trang RQ1.'
+RQ1_BUDGET_RQ = ('Bổ sung cho RQ1 (lần chạy đầu): tỷ lệ tìm lại gần theo ngân sách ở IC {ic:g}, mỗi ô là một A, mỗi đường là một cấu hình, '
                  'dải là khoảng tin cậy Wilson 95%. Đường dọc đánh dấu mốc {mark}: hết giai đoạn A, trước phản hồi.')
-RQ1_COVERAGE_RQ = ('Chẩn đoán cho RQ1: giải thích vì sao LLM + MCTS có thể không tới A ở mốc trước phản hồi. A ngoài vùng '
-                   'của bộ blueprint ban đầu thì chỉ vòng phản hồi mới mở được đường tới nó.')
+RQ1_COVERAGE_RQ = ('Chẩn đoán cho RQ1: bộ blueprint ban đầu có điền ra được đúng công thức A hay không. Trong / ngoài '
+                   'vùng chỉ nói về đúng cấu trúc của công thức A và không được dùng để giải thích kết quả.')
+FIRST_TOUCH_LIMIT = (f'Lần chạm chỉ được ghi theo đoạn {BudgetPlan().chunk} vòng, và LLM + MCTS xoay vòng qua '
+                     f'{BLUEPRINT_COUNT} blueprint, nên số này không đủ để nói cấu hình nào tìm ra A sớm hơn.')
 RQ1_TOUCH_RQ = ('Bổ sung cho RQ1: số vòng MCTS và thời gian thật (tính cả LLM) tới lần đầu bảng xếp hạng có công thức với '
                 '|Spearman| ≥ ' + f'{NEAR_CORRELATION:g}' + ' với A, trung vị chỉ qua các lượt đã chạm; cột "đã chạm" cho '
-                'biết bao nhiêu lượt đã chạm.')
+                'biết bao nhiêu lượt đã chạm. ' + FIRST_TOUCH_LIMIT)
 RQ1_WALKFORWARD_RQ = ('Bổ sung cho RQ1 (mô tả): Sharpe năm ngoài mẫu của từng cấu hình trong lần chạy thật walk-forward, '
                       'và chênh lệch với LLM + MCTS trên các ngày chung, có khoảng tin cậy bootstrap khối dừng cặp đôi. '
                       'Không có p; chỉ phân biệt được chênh lớn.')
@@ -237,7 +251,7 @@ PRIMARY_BOX_TITLE = 'Chỉ số chính'
 METRIC_LIST_TITLE = 'Chỉ số dùng trong chương này'
 ROLE_HELP = {'chính': 'trả lời trực tiếp câu hỏi của chương',
              'phụ': 'bổ sung, không dùng để kết luận một mình',
-             'chẩn đoán': 'giải thích vì sao, không phải kết quả'}
+             'chẩn đoán': 'mô tả thêm về bài đo, không phải kết quả'}
 
 # One glossary for every page. Keys must not clash with dict method names (items, keys, values).
 METRICS: Dict[str, Dict[str, str]] = {
@@ -249,7 +263,7 @@ METRICS: Dict[str, Dict[str, str]] = {
         'name': 'Ngưỡng phát hiện',
         'measures': f'Mức IC > 0 thấp nhất mà tỷ lệ tìm lại gần của {config_label(DETECTION_CONFIG)} ở ngân sách {num(DETECTION_BUDGET)} '
                     f'cao hơn ở IC 0 với p < {FISHER_ALPHA:g} (kiểm định chính xác Fisher một phía), tính riêng từng A.',
-        'reading': 'Thấp hơn là nhạy hơn. "Chưa xác định" nghĩa là không mức IC nào đạt; mỗi mức chỉ có {seeds} nên '
+        'reading': 'Thấp hơn là nhạy hơn. "Chưa xác định" nghĩa là không mức IC nào đạt; ở lần chạy đầu mỗi mức chỉ có {seeds} nên '
                    'kiểm định có ít sức, và điều đó không có nghĩa là quy trình không phát hiện được.',
         'role': 'chính'},
     'fisher_p': {'name': 'p Fisher so với IC 0',
@@ -282,18 +296,17 @@ METRICS: Dict[str, Dict[str, str]] = {
                'role': 'chính'},
     'in_region': {'name': 'A trong vùng blueprint ban đầu',
                   'measures': f'Có ít nhất một blueprint của bộ đóng băng điền ra được đúng A (độ sâu tối đa {MCTS_MAX_DEPTH}).',
-                  'reading': 'Ngoài vùng thì trước vòng phản hồi LLM + MCTS không thể tới A; chỉ phản hồi mới mở đường.',
+                  'reading': 'Chỉ nói về việc điền được đúng cấu trúc công thức A; không dùng để giải thích kết quả.',
                   'role': 'chẩn đoán'},
     'completions': {'name': 'Số cách điền của blueprint nhỏ nhất chứa A',
                     'measures': 'Số công thức hợp thứ nguyên mà blueprint nhỏ nhất trong các blueprint điền ra được A có '
                                 'thể dựng.',
-                    'reading': 'Càng nhỏ thì A càng dễ tìm trong vùng của nó; càng lớn thì tìm trong vùng vẫn khó.',
+                    'reading': 'Mô tả kích thước vùng mà MCTS phải dò để điền ra đúng công thức A; không dùng để giải thích kết quả.',
                     'role': 'chẩn đoán'},
     'first_touch': {'name': 'Lần đầu chạm A',
                     'measures': 'Số vòng MCTS và thời gian thật (tính cả thời gian LLM) tới lần đầu bảng xếp hạng có công '
                                 f'thức với tương quan hạng tuyệt đối với A từ {NEAR_CORRELATION:g} trở lên.',
-                    'reading': 'Trung vị chỉ qua các lượt đã chạm; đọc kèm số lượt chạm trên số lượt. Độ phân giải bằng một '
-                               'đoạn MCTS.',
+                    'reading': 'Trung vị chỉ qua các lượt đã chạm; đọc kèm số lượt chạm trên số lượt. ' + FIRST_TOUCH_LIMIT,
                     'role': 'phụ'},
     'placebo_p': {'name': 'p-value placebo',
                   'measures': 'Tỷ lệ bộ placebo (dữ liệu xáo, không có gì để tìm) có Sharpe ngoài mẫu không thấp hơn '
@@ -462,11 +475,21 @@ def _threshold_phrase(r: Dict) -> str:
     return f"{r['a']}: IC {_ic(r['threshold_ic'])} (p = {_p(r['p_fisher'])})"
 
 
-def primary_value_planted(detection: List[Dict]) -> str:
+def _first_run_value(value: str, supplement_sentence: str) -> str:
+    """A primary-box value labelled as the first run's, followed by the supplementary result when there is one."""
+    text = f"Lần chạy đầu: {value}"
+    return f"{text}. Chạy bổ sung (Bảng 4.9): {supplement_sentence}." if supplement_sentence else text
+
+
+def primary_value_planted(detection: List[Dict], supplement: Optional[Dict] = None) -> str:
     """Current value of the planted chapter's primary metric: the threshold of every A."""
     if not detection:
         return MISSING
-    return '; '.join(_threshold_phrase(r) for r in detection)
+    extra = ''
+    if supplement:
+        extra = f"ở IC {_ic(PRIMARY_IC)}, " + '; '.join(
+            f"{t['a']} {_rq2b_verdict(t)} ({_p_clause(t['p_holm'], 'p Holm')})" for t in supplement['rq2b'])
+    return _first_run_value('; '.join(_threshold_phrase(r) for r in detection), extra)
 
 
 def reading_detection(detection: List[Dict]) -> str:
@@ -501,10 +524,11 @@ def _a_type_vi(name: str) -> str:
     return {'classical': 'A kinh điển', 'odd': 'A lạ'}.get(name, name)
 
 
-def primary_value_rq1(rows: List[Dict]) -> str:
+def primary_value_rq1(rows: List[Dict], supplement: Optional[Dict] = None) -> str:
     if not rows:
         return MISSING
-    return '; '.join(f"{_a_type_vi(r['a_type'])} ở {num(r['budget'])}: p Holm = {_p(r['p_holm'])}" for r in rows)
+    value = '; '.join(f"{_a_type_vi(r['a_type'])} ở {num(r['budget'])}: p Holm = {_p(r['p_holm'])}" for r in rows)
+    return _first_run_value(value, f"ở IC {_ic(PRIMARY_IC)}, {_rq1a_phrase(supplement['rq1a'])}" if supplement else '')
 
 
 def reading_primary(rows: List[Dict]) -> str:
@@ -526,6 +550,81 @@ def reading_primary(rows: List[Dict]) -> str:
         verdict = (f"{len(passed)}/{len(rows)} phép có p Holm < {FISHER_ALPHA:g}: "
                    + '; '.join(f"{_a_type_vi(r['a_type'])} ở {num(r['budget'])}, LLM + MCTS {direction(r)}" for r in passed) + '.')
     return f"Đọc: {cells}. {verdict}"
+
+
+def _p_small(p: float) -> str:
+    """Two significant digits, so that a small p never prints as zero."""
+    if not math.isfinite(p):
+        return '–'
+    return '< 0.001' if p < 0.001 else f"{p:.2g}"
+
+
+def _p_clause(p: float, name: str = 'p') -> str:
+    text = _p_small(p)
+    return f"{name} {text}" if text.startswith('<') else f"{name} = {text}"
+
+
+def _near(cell: Dict) -> str:
+    return f"{cell['near_count']}/{cell['n_runs']}"
+
+
+def supplement_rows(result: Dict) -> List[Dict[str, str]]:
+    """The three supplementary tests as table cells; empty when there is no result."""
+    if not result:
+        return []
+
+    def counted(cell):
+        return f"{_near(cell)} ({_fmt(cell['low'])} – {_fmt(cell['high'])})"
+
+    def row(question, comparison, first, second, p, p_holm):
+        return {'question': question, 'comparison': comparison, 'first': counted(first), 'second': counted(second),
+                'p': p, 'p_holm': p_holm}
+
+    first = result['rq1a']
+    rows = [row('RQ1a', f"{config_label('llm_mcts')} với {config_label('mcts_only')}, A1 và A2 gộp (hai phía)",
+                first['llm_mcts'], first['mcts_only'], _p_small(first['p']), '—')]
+    rows += [row('RQ2b', f"{config_label('llm_mcts')}, {t['a']}: IC {_ic(PRIMARY_IC)} với IC 0 (một phía)",
+                 t['signal'], t['base'], _p_small(t['p']), _p_small(t['p_holm'])) for t in result['rq2b']]
+    return rows
+
+
+def _rq2b_verdict(t: Dict) -> str:
+    return 'tìm lại được' if t['p_holm'] < FISHER_ALPHA else 'chưa tách khỏi IC 0'
+
+
+def _rq1a_phrase(first: Dict) -> str:
+    llm, mcts = first['llm_mcts'], first['mcts_only']
+    counts = f"{_near(llm)} so với {_near(mcts)}, {_p_clause(first['p'])}"
+    if first['p'] < FISHER_ALPHA:
+        more = 'nhiều hơn' if llm['rate'] > mcts['rate'] else 'ít hơn'
+        return f"{config_label('llm_mcts')} tìm lại gần {more} {config_label('mcts_only')} ({counts})"
+    return f"dữ liệu không phân biệt được {config_label('llm_mcts')} với {config_label('mcts_only')} ({counts})"
+
+
+def _rq2b_phrase(t: Dict) -> str:
+    return f"{t['a']} {_rq2b_verdict(t)} ({_near(t['signal'])} so với {_near(t['base'])}, {_p_clause(t['p_holm'], 'p Holm')})"
+
+
+def reading_supplement(result: Dict) -> str:
+    """What the supplementary run is, what it found, and what it cannot say."""
+    if not result:
+        return ''
+    found = _rq1a_phrase(result['rq1a'])
+    signals = '; '.join(_rq2b_phrase(t) for t in result['rq2b'])
+    return (f"Đọc: lần chạy bổ sung dùng seed mới và phép thử chốt trước khi chạy, nhưng tín hiệu và mốc ngân sách được "
+            f"chọn sau khi xem lần chạy đầu, nên không gộp với Bảng 4.4. Ở IC {_ic(PRIMARY_IC)}, {found}; so với IC 0, "
+            f"{signals}. Đây là phép so giữa hai cấu hình trọn gói, không tách được riêng phần của LLM. Tìm ngẫu nhiên "
+            "không được chạy lại, nên không nói gì về việc hơn nó. Dữ liệu là chuỗi giả, không nói gì về lãi trên dữ "
+            "liệu thật.")
+
+
+def planted_supplement_note(result: Dict) -> str:
+    """One sentence under the detection-threshold table; empty when there is no result."""
+    if not result:
+        return ''
+    signals = '; '.join(_rq2b_phrase(t) for t in result['rq2b'])
+    return (f"Chạy bổ sung trên seed mới, phân tích riêng, ở IC {_ic(PRIMARY_IC)} và ngân sách {num(DETECTION_BUDGET)}: "
+            f"{signals}.")
 
 
 def reading_budget(series: Dict, ic: float, mark: int) -> str:
@@ -555,7 +654,7 @@ def reading_coverage(rows: List[Dict]) -> str:
                      f"{num(r['completions'])} cách điền")
     if outside:
         parts.append(f"{', '.join(outside)} nằm ngoài vùng")
-    return 'Đọc: ' + '; '.join(parts) + '.'
+    return 'Đọc: ' + '; '.join(parts) + '. Trong / ngoài vùng chỉ xét đúng cấu trúc công thức A, không dùng để giải thích kết quả.'
 
 
 def reading_touch(rows: List[Dict]) -> str:
@@ -659,10 +758,11 @@ FEEDBACK_REASONS = {
 }
 
 
-def reading_feedback(summary: Optional[Dict]) -> str:
+def reading_feedback(summary: Optional[Dict], first_run: bool = False) -> str:
     """
     One line on the feedback round of the runs a page shows, from `SearchConfigs.summarize_feedback`: runs, runs that
     fell back to the initial blueprints (with the reasons) and runs that needed a retry. Empty without feedback rounds.
+    `first_run` labels the line on a page that also reports the supplementary run.
     """
     if not summary or not summary.get('runs'):
         return ''
@@ -674,7 +774,8 @@ def reading_feedback(summary: Optional[Dict]) -> str:
         fell = f"{fallbacks} lượt ({fallbacks / runs:.0%}) quay về bộ blueprint ban đầu (lý do: {counts}" + (f"; {gloss}" if gloss else '') + ')'
     else:
         fell = 'không lượt nào quay về bộ blueprint ban đầu'
-    return (f"Vòng phản hồi của {runs} lượt LLM + MCTS trong kết quả này: {fell}; "
+    scope = 'ở lần chạy đầu' if first_run else 'trong kết quả này'
+    return (f"Vòng phản hồi của {runs} lượt LLM + MCTS {scope}: {fell}; "
             f"{summary['runs_with_retry']} lượt phải hỏi lại LLM ít nhất một lần.")
 
 
