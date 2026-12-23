@@ -38,16 +38,17 @@ Mỗi yêu cầu của [hướng dẫn LVTN 2026-27](THESIS_GUIDE.md) một dòn
 | Viết bằng LaTeX theo mẫu `Sample_Thesis_Tex_format_2026` | Nội dung | — | ✅ | `thesis/Thesis.tex` |
 | Abstract một trang | Nội dung | — | ✅ | trang 3 của PDF |
 | Acknowledgement một trang | Nội dung | — | ✅ | mới 2 câu; người dùng viết thêm nếu muốn |
-| Introduction: bối cảnh, vấn đề, mục đích, kết quả kỳ vọng, cấu trúc luận văn | Nội dung | — | ✅ | chương 1, mục 1.1–1.5 |
-| Literature review là chương riêng, nêu gap dẫn tới đề tài | Nội dung | — | ✅ | chương 2, mục 2.5 |
-| Nền tảng toán / background | Nội dung | — | 🔧 | slide 2026 liệt kê "Mathematical Foundation/Background" thành mục riêng; luận văn chưa có chương này, đang gộp vào chương 3 (hướng dẫn cho phép); công thức UCT, sai số chuẩn Sharpe, phép Fisher, stationary bootstrap chưa viết tường minh |
+| Introduction: bối cảnh, vấn đề, mục đích, kết quả kỳ vọng, cấu trúc luận văn | Nội dung | — | ✅ | chương 1 (6 trang), có mục Research Objectives, Expected Findings (lấy từ proposal), Thesis Structure; bản nháp Codex 2026-12-14, người dùng viết lại; [so với bài 90 điểm](log/2026-12_PEER_THESIS_COMPARISON.md) |
+| Literature review là chương riêng, nêu gap dẫn tới đề tài | Nội dung | — | ✅ | chương 2, 16 trang (2026-12-14), 7 mục, có mục Limitations of Existing Studies, trích đủ 31 tài liệu; trước đó 3 trang so với 13 ở bài 90 điểm ([so với bài 90 điểm](log/2026-12_PEER_THESIS_COMPARISON.md)) |
+| Nền tảng toán / background | Nội dung | — | ✅ | chương 3 Mathematical Background (2026-12-14): 31 trang, 99 phương trình đánh số (bản không DSR 94), định nghĩa → công thức → ví dụ số; công thức theo code (Claude soát backtest, khuôn, UCT, Sharpe, Fisher, Wilson, Holm, bootstrap, PSR/DSR) |
 | Methodology | Nội dung | — | ✅ | chương 3 |
-| Results: dữ liệu, cách vận hành model, kết quả, quan sát | Nội dung | — | ✅ | chương 4 |
+| Results: dữ liệu, cách vận hành model, kết quả, quan sát | Nội dung | — | ✅ | chương 4 (dữ liệu, vận hành), chương 5 (10 trang, 7 bảng, 6 hình) |
 | Discussion and conclusion, có hạn chế | Nội dung | — | ✅ | chương 5–6 |
+| Ý nghĩa, tác động, khả năng ứng dụng (tiêu chí chấm 6, 10 điểm) | Nội dung | — | ✅ | 2026-12-14: mục 6.4 Implications (người làm thực tế, người nghiên cứu, thị trường phái sinh VN, đa dạng hoá là giả thuyết) và mục 7.3; trước đó chưa có; [so với bài 90 điểm](log/2026-12_PEER_THESIS_COMPARISON.md) |
 | References chỉ gồm tài liệu có trích dẫn | Nội dung | — | ✅ | kiểm 2026-11-03: 0 mục thừa, 0 mục thiếu |
 | Appendix có mã QR dẫn tới code | Nội dung | — | ✅ | phụ lục A; QR trỏ repo GitHub công khai, xem dòng "Repo công khai khớp bản nộp" |
-| Ngày trên bìa đúng tháng nộp | Nội dung | 2027-01-20 | chưa | đang ghi tạm "November 2026" (`\thesisdate`); nộp 20/01/2027 nên phải là "January 2027" |
-| Chọn một bản nộp: có hay không có DSR | Nội dung | 2027-01-20 | ✅ | người dùng chốt 2026-12-22: nộp bản không DSR, `thesis/Thesis_noDSR.pdf` |
+| Ngày trên bìa đúng tháng nộp | Nội dung | 2027-01-20 | ✅ | "January 2027" (`\thesisdate`), sửa 2026-12-14 |
+| Chọn một bản nộp: có hay không có DSR | Nội dung | 2027-01-20 | ✅ | người dùng chốt 2026-12-22: nộp bản không DSR, `thesis/Thesis_noDSR.pdf` (102 trang) |
 
 ## Trước khi nộp
 
@@ -61,6 +62,6 @@ Hạn ở mục này và mục Bảo vệ là đề xuất của Claude (2026-11
 | Turnitin: trùng lặp < 20 % (BM khuyến nghị ≤ 15 %) | Trước khi nộp | 2027-01-15 | chưa | |
 | Turnitin: AI writing < 20 % (BM khuyến nghị ≤ 15 %) | Trước khi nộp | 2027-01-15 | ⛔ | rủi ro cao: văn bản hiện do AI soạn; phải tự viết lại trước khi kiểm |
 | Chữ ký điện tử SV và GVHD trên bản nộp | Trước khi nộp | 2027-01-20 | chưa | |
-| Repo công khai khớp bản nộp (QR phụ lục A) | Trước khi nộp | 2027-01-20 | 🔧 | 2026-12-14: đã push bằng tài khoản NguyenTrungAnh-ultra (đăng nhập mã thiết bị), `origin/main` = `06a4194`; push lại lần cuối trước khi nộp |
+| Repo công khai khớp bản nộp (QR phụ lục A) | Trước khi nộp | 2027-01-20 | 🔧 | 2026-12-14: đã push bằng tài khoản NguyenTrungAnh-ultra (đăng nhập mã thiết bị), `origin/main` = `06a4194`; 2026-12-22 thêm bộ blueprint đóng băng `20261031_rq1` (giữ nguyên byte, SHA-256 khớp `frozen.json`), chưa push; push lại lần cuối trước khi nộp |
 | Slide bảo vệ (mẫu slide LaTeX của khoa) | Bảo vệ | 2027-02-10 | 🔧 | bản nháp 2026-12-22: `thesis/Slides.pdf` (13 trang chính, 8 trang dự phòng), lời nói ở `Slides_notes.pdf` (≈ 13 phút 30 giây); người dùng chưa đọc, cần viết lại lời nói bằng lời của mình |
 | Tập thuyết trình ≤ 15 phút và trả lời câu hỏi | Bảo vệ | 2027-02-16 | chưa | tiêu chí 7: 15 điểm |

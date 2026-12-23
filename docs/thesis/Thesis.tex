@@ -50,7 +50,7 @@
 \newcommand{\studentname}{NGUYEN TRUNG ANH}
 \newcommand{\studentid}{MAMAIU22123}
 \newcommand{\supervisor}{ASSOC. PROF. TRAN VU KHANH, Ph.D}
-\newcommand{\thesisdate}{November 2026}
+\newcommand{\thesisdate}{January 2027}
 
 \begin{document}
 	\begin{titlepage}
@@ -129,7 +129,7 @@
 	\large\textbf{ABSTRACT}\\
 	\end{center}
 	\vskip2mm
-Alpha-mining systems are usually judged by their best strategies, which look good even in a market with no exploitable structure. This thesis evaluates the discovery \emph{procedure} of an LLM-guided Monte Carlo Tree Search (MCTS) system for VN30F1M index futures, in which a small local language model proposes formula skeletons, revises them once after seeing training results, and MCTS completes them inside a dimension-typed grammar. The configuration was frozen before the real data were used. A walk-forward run over seven windows yields 877 out-of-sample days (July 2022 to December 2025); the system is compared with MCTS without the LLM, random search, the LLM without search, buy-and-hold and time-series momentum, with 19 placebo runs on permuted returns and a planted-signal benchmark as controls. The full system reached an out-of-sample Sharpe ratio of 0.68, matched or exceeded by 2 of 19 placebo runs ($p = 0.15$); its five-seed mean (0.44) was indistinguishable from MCTS without the LLM (0.40) and random search (0.46). On planted signals the LLM produced no detectable change in the recovery rate (Holm-adjusted $p \ge 0.94$), and only one of four planted formulas was nominally detected, at an information coefficient of 0.1. The result is negative: no evidence that the system discovers more than chance on VN30F1M, and no detectable effect of LLM guidance on the search, though Sharpe differences of about 0.6 either way cannot be excluded. The contribution is the evaluation protocol that makes such a statement possible for a single instrument.
+Alpha-mining systems are usually judged by their best strategies, which look good even in a market with no exploitable structure. This thesis evaluates the discovery \emph{procedure} of an LLM-guided Monte Carlo Tree Search (MCTS) system for VN30F1M index futures, in which a small local language model proposes formula skeletons, revises them once after seeing training results, and MCTS completes them inside a dimension-typed grammar. The configuration was frozen before the real data were used. A walk-forward run over seven windows yields 877 out-of-sample days (July 2022 to December 2025); the system is compared with MCTS without the LLM, random search, the LLM without search, buy-and-hold and time-series momentum, with 19 placebo runs on permuted returns and a planted-signal benchmark as controls. The full system reached an out-of-sample Sharpe ratio of 0.68, matched or exceeded by 2 of 19 placebo runs ($p = 0.15$); its five-seed mean (0.44) was indistinguishable from MCTS without the LLM (0.40) and random search (0.46). On planted signals, the primary tests detected no effect of the LLM (Holm-adjusted $p \ge 0.94$); a supplementary run on new seeds, with two familiar signals, found more recoveries for the full system than for MCTS without the LLM (19 of 80 runs against 4, $p = 0.0012$). The result on real data is negative: no evidence that the system discovers more than chance on VN30F1M, and no detectable advantage from the LLM, though Sharpe differences of about 0.6 either way cannot be excluded. The contribution is the evaluation protocol behind this answer.
 \vskip10mm
 \textbf{Keywords:} Formulaic alpha, Monte Carlo Tree Search, large language models, data snooping, walk-forward evaluation, permutation test, planted signal, VN30F.
 
@@ -164,6 +164,8 @@ An AI coding assistant (Claude, Anthropic) was used during this project to write
 \chapter*{List of Abbreviations}
 \addcontentsline{toc}{chapter}{List of Abbreviations}
 \begin{description}
+    \item[ADF] Augmented Dickey--Fuller (test)
+    \item[CAGR] Compound Annual Growth Rate
     \item[CI] Confidence Interval
 \ifdsr
     \item[DSR] Deflated Sharpe Ratio
@@ -172,15 +174,20 @@ An AI coding assistant (Claude, Anthropic) was used during this project to write
     \item[IC] Information Coefficient (Spearman correlation between a signal and the next-bar return)
     \item[LLM] Large Language Model
     \item[MCTS] Monte Carlo Tree Search
+    \item[MDD] Maximum Drawdown
     \item[OHLCV] Open, High, Low, Close, Volume
     \item[OOS] Out-of-Sample
+    \item[P\&L] Profit and Loss
 \ifdsr
     \item[PSR] Probabilistic Sharpe Ratio
 \fi
     \item[RQ] Research Question
+    \item[SHA-256] Secure Hash Algorithm, 256-bit
     \item[SPA] Superior Predictive Ability (test)
+    \item[SR] Sharpe Ratio
     \item[TSMOM] Time-Series Momentum
     \item[UCT] Upper Confidence bounds applied to Trees
+    \item[VND] Vietnamese Dong
     \item[VN30F1M] VN30 index futures, front-month contract
 \end{description}
 
@@ -192,15 +199,34 @@ An AI coding assistant (Claude, Anthropic) was used during this project to write
 
 \section{Motivation and Background}
 
-Quantitative trading signals, or \emph{alphas}, are often written as explicit formulas over price and volume, such as the 101 alphas published by Kakushadze \cite{kakushadze2016}. Because the space of such formulas is combinatorial, a growing body of work searches it automatically, first with genetic programming \cite{koza1992} and reinforcement learning \cite{yu2023,xu2024}, and more recently with large language models (LLMs), alone \cite{wang2023,tang2025} or combined with Monte Carlo Tree Search (MCTS) \cite{ren2024,shi2026}. These systems are typically evaluated by the alphas they return: a training period is searched, the best formulas are combined, and the combination is scored on a later test period.
+An \emph{alpha}, in the sense used in this thesis, is a signal intended to help predict a price movement or choose a trade. It can be a simple calculation, such as the difference between the latest price and a recent average. A \emph{formulaic alpha} writes that calculation explicitly in terms of market observations. The formula is evaluated at each bar, a summary of trading over a fixed interval, using observations available by that bar. A positive forecast can support a long position, which benefits from a rising price. A negative forecast can support a short position, which benefits from a falling price. A flat position carries neither direction. A trading rule specifies when and how much exposure to take. Rules can trade the same signal at different thresholds or with different position sizes. Kakushadze \cite{kakushadze2016} gives examples of formulas constructed from price and volume.
 
-That evaluation answers a narrower question than it appears to. A search that tries tens of thousands of formulas and keeps the best will find formulas that look profitable on the searched data even when nothing is there to find \cite{white2000,harvey2015,harvey2016}. Whether the \emph{procedure} finds real structure can only be judged against what the same procedure produces when no structure exists, and against what it recovers when a known structure is planted. For a single instrument the problem is sharper still: with one futures contract, evidence accumulates only over time, and a few years of out-of-sample returns can separate only large edges from luck \cite{lo2002}.
+A \emph{futures contract} is an exchange-traded agreement linked to the future value of an underlying asset or index. The contract studied here is VN30F1M, the front-month VN30 index futures contract and the most liquid derivative traded in Vietnam. Front-month means that the series follows the contract nearest to expiry. Price movements translate into cash gains or losses according to the contract multiplier, and \emph{margin} is the collateral supporting the position. A \emph{backtest} simulates the orders a rule would have generated on historical observations and reconstructs the resulting account value. This study's simulator places each order one bar after the signal and accounts for fees, margin and forced liquidation. An attractive signal can lead to an unattractive backtest if trading costs absorb the gains or if the order fills after the price move of interest.
 
-This thesis studies such a system for VN30F1M, the front-month VN30 index futures contract and the most liquid derivative traded in Vietnam. A local LLM proposes the structure of a strategy (a \emph{blueprint}), MCTS completes the formula inside a grammar where every node carries a physical dimension, and each candidate is scored by a backtest that models the fees, margin and margin calls of the Vietnamese derivatives market. After a first search phase, the LLM sees the best formulas found so far and writes new blueprints, which a second phase completes.
+The number of formulas grows rapidly as simple operations are combined. Automated methods have searched this space using genetic programming, which evolves populations of expressions, and reinforcement learning, which learns which construction actions to take from scored trials \cite{koza1992,yu2023,xu2024}. A large language model (LLM) is a model trained on text to predict and generate sequences of tokens, the units into which text is split. Recent methods use it to propose formulas or guide Monte Carlo Tree Search (MCTS), which samples possible completions of successive decisions in a tree \cite{wang2023,tang2025,ren2024,shi2026}. In this thesis the LLM proposes a partly specified formula, called a \emph{blueprint}. MCTS fills the open slots using a grammar, the rules for permissible inputs and operations. A dimension rule, for example, permits a difference of two prices but rejects the sum of a price and traded volume. After a first search, the LLM receives the best training formulas and proposes another set of blueprints for a second phase.
+
+A strategy is tested \emph{out of sample} (OOS) when the observations used to judge it were withheld from the decisions that specified it. In a walk-forward evaluation, training and validation use the past, a later period measures performance, and the procedure moves forward to repeat that sequence. This distinction matters because a search can find formulas that fit accidental patterns in its training history. That is \emph{overfitting}. \emph{Data snooping} occurs when the same observations are used to try many alternatives and the best-looking outcome is interpreted without allowing for that search. Trying and comparing thousands of formulas increases the chance of a high score even when predictable structure is absent \cite{white2000,harvey2015,harvey2016}. Results from one contract supply evidence through time. A large number of attempted formulas leaves the amount of independent market evidence unchanged \cite{lo2002}.
+
+This thesis evaluates the discovery procedure by repeating it on shuffled data and by testing whether it recovers signals of controlled strength. The shuffled-data run is a \emph{placebo}, a negative control showing what the whole procedure produces under a defined no-signal reference. The \emph{planted} signal is a positive control in which a known formula is deliberately given a relationship to subsequent returns. That allows the search to be tested when a target exists. The placebo measures how exceptional the real performance is under a specified null, which is the reference assumption of no predictable structure. The planted benchmark shows what the procedure can recover when a relationship is present.
+
 
 \section{Problem Statement}
 
 The question addressed is not whether a particular alpha is good, but whether the discovery procedure, applied to VN30F1M as a researcher would apply it in real time, produces trading strategies better than chance, and whether the LLM contributes to that. Answering it requires (i) out-of-sample evidence collected as if the procedure had been run at successive points in the past, (ii) a null distribution of the procedure's own output on data without predictable structure, (iii) a check that the procedure can find a structure of known strength when one is present, and (iv) comparisons with alternative procedures under the same budget. It also requires that every choice be fixed before the real out-of-sample data are used, since any adjustment after seeing them would reintroduce the selection bias the protocol is meant to remove.
+
+\section{Research Objectives}
+
+The primary objective is to evaluate whether the frozen discovery procedure produces out-of-sample performance on VN30F1M that exceeds the outcomes of the same procedure under the bar-shuffle placebo. The unit of evaluation is the whole procedure, from proposing and searching formulas through validation and trading the selected set. The experiment therefore evaluates an investment research process whose inputs and decisions can be reproduced.
+
+The second objective is to evaluate whether LLM guidance helps that search under a common formula-depth limit and a common search budget. The controlled comparison asks whether guidance changes the chance of finding a known signal. The real walk-forward comparison records how the strategies produced by the different configurations perform on the same dates. A further objective is to document the strength and kinds of planted signals the method could recover, so that a poor real-data result can be interpreted in light of the experiment's sensitivity. A negative or inconclusive answer to either research question fulfils the evaluation objective when the evidence and its limits are reported.
+
+\section{Expected Findings}
+
+The proposal's research questions and expected contributions called for a reproducible single-instrument evaluation, evidence on the contribution of LLM guidance, and an answer to whether the system finds more than chance. It also asked whether primitive operations could improve on technical indicators composed in advance. The proposal treated a negative answer as informative if the planted benchmark first established that the procedure could recover a known signal. The proposal framed these as questions and did not promise a positive return or an improvement from the LLM. Section~\ref{sec:deviations} explains why the primitive-versus-indicator comparison was dropped and why the remaining questions were assigned different primary measurements.
+
+Before the real run, the power calculation in Section~\ref{sec:wf} put a scale on the expected uncertainty. The Sharpe ratio measures mean return per unit of return variability. Statistical power is the probability of detecting a specified difference under an assumed model. With the planned 877 out-of-sample days and a return correlation of \(0.7\) for the calculation, the assumed one-sided test at the \(5\%\) level had about \(50\%\) power for a Sharpe difference of \(0.68\) and about \(80\%\) for a difference of \(1.03\). These were sensitivity calculations. They gave a reason to expect that the real comparison could resolve only large differences and that the controlled recovery experiments would be the primary evidence on guidance. Likewise, the proposal's interpretation of a negative result depended on the kind and strength of signal the positive control showed the procedure could find.
+
+
 
 \section{Research Questions}
 \label{sec:rqs}
@@ -216,33 +242,115 @@ These questions differ from those of the proposal; Section~\ref{sec:deviations} 
 
 \begin{enumerate}
   \item An evaluation protocol for automated alpha discovery on a single instrument, combining a frozen pre-registered configuration, walk-forward evaluation of alpha sets, equal-budget comparison with ablated and random procedures, a placebo test that repeats the whole procedure, and a planted-signal benchmark that measures the detection threshold.
-  \item A negative result for VN30F1M: under this protocol, the LLM-guided system shows no evidence of discovering more than chance, and the LLM does not measurably improve the search compared with MCTS alone or with random sampling of the same grammar.
+  \item A negative real-data result for VN30F1M, alongside a supplementary finding that LLM + MCTS recovers two familiar planted signals more often than MCTS only. The original primary tests detected no difference.
   \item An open-source implementation, including all result files and the commands that produce every number in this thesis.
 \end{enumerate}
 
 \section{Scope}
 
-The study covers one instrument, VN30F1M, using 60-minute OHLCV bars from the broker DNSE between 13 August 2018 and 31 December 2025. Signals are directional (long, short or flat). The LLM is a small model (\code{qwen3.5:4b}, about four billion parameters) run locally through Ollama; no cloud model is used. Cross-sectional stock portfolios, live trading and other bar frequencies are out of scope.
+The study covers one instrument, VN30F1M, using 60-minute OHLCV bars from the broker DNSE between 13 August 2018 and 31 December 2025. Signals are directional (long, short or flat). The LLM is a small model (\code{qwen3.5:4b}, about four billion parameters) run with Ollama, the software that serves the model on the local machine. OHLCV stands for open, high, low, close and volume. The first four fields describe the price within a bar and volume counts the contracts traded. A cross-sectional portfolio uses differences between assets at the same date. The present scope is directional trading on a single contract, evaluated in historical simulation at the stated bar frequency.
 
-The rest of the thesis is organised as follows. Chapter~\ref{ch2} reviews the literature. Chapter~\ref{ch3} describes the data, the discovery system, the configurations and the evaluation protocol. Chapter~\ref{ch4} reports the results. Chapter~\ref{ch5} discusses them and their limitations, and Chapter~\ref{ch6} concludes.
+\section{Thesis Structure}
 
-%══════════════════════════════════════════════════════════════════════════════
+Chapter~\ref{ch1} introduces the problem, objectives and research questions. Chapter~\ref{ch2} reviews formulaic alphas, automated search and their evaluation. Chapter~\ref{ch3} develops the mathematics of the grammar, trading simulator and statistical controls. Chapter~\ref{ch4} describes the data and frozen experimental design. Chapter~\ref{ch5} reports the results, Chapter~\ref{ch6} discusses their interpretation and implications, and Chapter~\ref{ch7} concludes and sets out future work.
+
+%========================================================================
 \chapter{LITERATURE REVIEW}
 \label{ch2}
 
-\section{Formulaic Alphas and Automated Search}
+\section{Formulaic Alphas}
 
-Kakushadze \cite{kakushadze2016} published 101 formulaic alphas used in practice, built from ranks, delays, differences, correlations and rolling extrema of price and volume. The space of such formulas has been searched with genetic programming \cite{koza1992}, with reinforcement learning that generates sets of alphas working well in combination \cite{yu2023}, and with tree search \cite{xu2024,ren2024}, building on the UCT rule of MCTS \cite{kocsis2006,browne2012}. RiskMiner \cite{ren2024} replaces the average reward of UCT with a risk-seeking criterion that favours the best outcome below a node, which suits a search whose goal is a few excellent formulas rather than a good average.
+A formulaic alpha is a rule for computing a predictive value from observed market variables. The formula states both the input series and how observations are combined. A rolling average, for example, uses a fixed number of most recent observations, while a rolling rank compares the latest value with its recent history. Writing the rule out makes it possible to inspect which data it uses and to rerun it on another sample. A technical indicator is likewise a rule computed from market data, often with an established name and a prescribed construction. A grammar of primitive operators permits the search to assemble formulas at a finer level than a catalogue of ready-made indicators.
 
-\section{LLMs in Alpha Mining}
+Kakushadze (2016) published 101 explicit formulas drawn from quantitative trading practice \cite{kakushadze2016}. The expressions combine, among other operations, ranks, delays, price changes, correlations and rolling extrema. In his empirical analysis, the reported average pairwise correlation among the alphas was low, and turnover explained little of the variation in alpha correlations. Turnover is the amount traded to maintain a strategy. Correlation measures how closely two series move together. The publication established a concrete representation in which diverse signals can be read as code. Its collection consists of given formulas. It does not supply a prospective experiment measuring how often an automatic search would find such formulas in a different market. Its evidence on low pairwise correlation concerns that collection. Whether formulas with different structures produce complementary positions remains a separate question for a single futures contract.
 
-Alpha-GPT \cite{wang2023} turns research ideas stated by a human into alpha expressions. AlphaAgent \cite{tang2025} lets an LLM agent propose hypotheses and formulas, penalising formulas whose syntax tree duplicates existing alphas. The framework of Shi et al. \cite{shi2026} uses an LLM inside MCTS to generate and refine formulas at each node from backtest feedback, in the spirit of self-refinement \cite{madaan2023}. Beyond alpha mining, LLMs have been used to read news and predict returns \cite{lopezlira2023}, a setting in which Glasserman and Lin \cite{glasserman2023} showed that the model's training data can leak future information, and that hiding company names reduces this look-ahead bias.
+The axis along which a rank is taken is consequential. In a cross-sectional stock study, an alpha can rank stocks against one another on the same day. The target may be the ordering of their subsequent returns. A time-series rule for VN30F1M instead ranks the contract's current value against its own past. The former prediction can be used to choose between assets, while the latter requires a decision about a single exposure. Even if the operations are written with the same names, the inputs used to estimate their relationship to returns differ.
 
-\section{How Alpha-Mining Systems Are Evaluated}
+The value passed from an expression to a trading rule also has units. Adding a price to a volume has no stable interpretation under a change of price units or volume units. Standardising a price deviation, or taking the correlation of two series, yields a dimensionless quantity. Dimensional checks therefore formalise a property readers already use when reading a formula. They can be applied before a backtest consumes time. A dimension-valid formula can still be constant, redundant, or based on a relationship that vanishes in later data. Grammar validity controls which candidates enter the experiment. Evidence about predictive ability comes from the evaluation.
 
-The studies above share an evaluation protocol. The system is run on a training period, the alphas it produces are combined, and the combination is evaluated on a later test period: 2011--2020 versus 2021--2024 in \cite{shi2026}, 2010--2019 versus 2021--2022 in \cite{ren2024}, 2009--2018 versus 2021--2023 in \cite{xu2024}. Performance is measured by the information coefficient, complemented in \cite{shi2026,ren2024} by trading simulations, and compared against other mining methods. All of these studies are cross-sectional: each test day contributes hundreds of stocks, so even a small information coefficient can be estimated precisely.
+An alpha's forecast value is only one input into a trading strategy. Thresholds determine when it acts, delays determine which price changes it can capture, and fees depend on how often it changes exposure. The information coefficient (IC) measures an association between the signal and later returns. This thesis uses rank correlation over time with the next-bar return, as formalised in Chapter~\ref{ch3}. Equity papers may instead compute an IC across assets repeatedly and average across dates. A profitable direction on a useful horizon, stability after costs, and similarity to other alphas are further properties a portfolio designer needs to examine.
 
-Table~\ref{tab:checklist} summarises how four LLM-based studies handle the threats to validity that this thesis addresses. None of them compares the system with a version without the LLM under the same budget, with random search, with the same procedure on placebo data, or with a planted signal of known strength. The leakage test of Shi et al. \cite{shi2026}, which asks LLMs to write formulas directly and finds them no better than random, is the closest to an ablation, and it motivates the ``LLM only'' configuration of this thesis.
+\section{Automated Search: Genetic Programming, Reinforcement Learning and Tree Search}
+
+The search space for formulaic alphas is discrete because expressions are built by choosing from a menu of inputs and operators. A small change can replace one operator or one branch, and the resulting series can be quite different. Conversely, different expressions can represent nearly the same series. With a finite budget, a search rule determines how to spread trials across this space and when to revisit a family of promising expressions. A method can be efficient at finding a high training score while being ineffective at finding an out-of-sample relationship. This distinction motivates comparison with an equally constrained procedure that samples expressions without using their prior scores.
+
+Koza (1992) developed genetic programming as a means of evolving computer programs \cite{koza1992}. A program can be represented as a tree. A population of such trees is scored by a fitness function, and descendants are produced through mechanisms such as combining pieces of parent trees. The book demonstrates the use of this representation and evolutionary search on program-construction tasks. Its ramped half-and-half initialisation varies the depth and shape of trees, a useful method of producing a diverse starting population. The random-search comparator in this thesis borrows that sampling idea. It omits evolutionary selection, so it can measure the benefit of reusing information from previous trial scores. Koza's demonstrations address program construction. A fitness value in the thesis must additionally be interpreted under the selection and dependence properties of financial data.
+
+In reinforcement learning, a policy specifies how construction actions are chosen, and a reward supplies feedback about the outcome. Yu et al.\ (2023) use an alpha generator trained to increase the performance of a combination model \cite{yu2023}. The reward measures a candidate's contribution to the combination rather than rewarding each candidate solely as an individual signal. The authors report gains in stock forecasting and in an investment simulation relative to the methods they compare. Their approach makes complementarity part of the search target. This thesis uses an equal-weight set chosen from a training shortlist on validation, so complementarity can enter through offsetting positions but is not directly optimised by the reward. The equity experiments of Yu et al.\ do not by themselves establish how much a search rule helps on one contract with the same number of attempted formulas.
+
+Xu et al.\ (2024) propose Alpha\(^{2}\), a deep reinforcement learning approach that builds logical formulaic alphas after checking dimensions \cite{xu2024}. Their restrictions eliminate combinations that have no meaningful dimensional interpretation and reduce the space the generator has to explore. Their experiments on stocks report diverse alphas and improved trading performance. This provides a direct precedent for typing expressions before scoring them. The particular governance question in the present study, whether an LLM helps a budget-matched tree search recover an injected directional signal, is separate from the benefits of typing. All of the search comparisons here use the same grammar assumptions, so that invalid expressions are excluded by the same rules.
+
+A tree search represents successive decisions by nodes and links. Monte Carlo Tree Search estimates which branches to explore by sampling completions and using their scores to guide subsequent simulations. \emph{Exploration} gives trials to less-visited branches to gather information. \emph{Exploitation} revisits branches that have scored well. Kocsis and Szepesv\'ari (2006) introduced upper confidence bounds applied to trees (UCT) as a way to balance these two uses of a finite planning budget and analysed its convergence under their planning assumptions \cite{kocsis2006}. Browne et al.\ (2012) surveyed the method, its common four-step structure and applications in games and other search problems \cite{browne2012}. Their work establishes the terminology and explains how storing outcomes in the tree affects allocation. A convergence statement for standard UCT in a planning problem does not establish that one implementation with a finite budget will find a persistent market signal.
+
+Ren et al.\ (2024) formulate formula generation as a sequence of decisions in RiskMiner and use a risk-seeking MCTS policy \cite{ren2024}. Here risk seeking refers to the search's preference for strong individual outcomes within a branch. It is a property of the allocation rule, separate from the trading risk of the formula chosen. Ren et al.\ report stronger results than their comparison methods on stock datasets and in a trading backtest. The thesis adopts the best-outcome intuition and uses a running maximum in its UCT implementation. A maximum can retain the effect of an unusually high observed score for a long time, regardless of whether the trial was lucky. An empirical comparison on a real market and on known synthetic signals is therefore needed to determine how well this design works with the thesis reward. RiskMiner's equity results answer a different empirical question and do not serve as a control for the frequency of exceptional maxima in a single-instrument pipeline.
+
+These approaches change different decisions. Population methods alter how nearby candidate trees are generated. A learned policy alters the probability of proposing a given action. MCTS stores information about which partial decisions have supported promising completions. An LLM can constrain the root structure before tree search begins. This last choice can help if the retained structures contain useful strategies and the budget is otherwise spread too thinly. It can also exclude promising regions. Equal budgets make the resulting difference interpretable as a comparison of procedures, though they do not make the number of distinct valid candidates or their search-space coverage identical.
+
+\section{Large Language Models in Alpha Mining and Finance}
+
+\subsection{From research ideas to executable expressions}
+
+LLM-based alpha mining delegates some choices about which formulas to try to a language model. A prompt is the input describing the task, available operators and expected output format. In this setting a model can produce an executable expression or a sketch to be completed by a different search method. A sketch limits the combinations available but keeps numeric choices, such as the length of a rolling window, under the control of the search.
+
+Wang et al.\ (2023) present Alpha-GPT, an interactive framework that converts a researcher's ideas in language into alpha candidates \cite{wang2023}. The paper demonstrates that researchers can use descriptions of financial hypotheses to generate formulas and reports examples from alpha-mining experiments. This is a contribution to how research ideas are expressed and tested. A human researcher participates in forming the search input, making the system relevant to assisted research. The demonstrations do not isolate the effect of an LLM under the same fixed budget and grammar as a separate unassisted search. In this thesis the first blueprint set is fixed and feedback is constrained, so that the same procedure can be run on the real and placebo data.
+
+Tang et al.\ (2025) propose AlphaAgent to address alpha decay, the weakening of a formula's predictive or trading value over time \cite{tang2025}. Their system uses syntax-tree similarity to discourage repetitive formulas, evaluates the alignment between a hypothesis and its generated formula, and limits expression complexity. The authors report better persistence and investment performance than the compared methods on Chinese and US stock universes. The design addresses repetitive generation because many expressions can encode the same financial exposure even when their forms vary. Tree similarity checks one aspect of originality. Two different trees can still produce highly correlated outputs, and a method evaluated for persistence across stocks does not by itself reveal how often a frozen system would succeed under a shuffled time-series null.
+
+Shi et al.\ (2026) integrate an LLM within MCTS to propose and refine expressions using search feedback \cite{shi2026}. They report strong predictive performance against the comparison methods in Chinese and US stock experiments and also report trading simulations. In a separate leakage probe, direct prompts for high-performing formulas yield average scores close to those from an LLM asked for random formulas, and below those of the feedback-guided framework. That probe varies the prompting and compares it with the larger framework. In the main comparison of this thesis the relevant random baseline samples the same typed grammar without a language model, and the LLM-free MCTS baseline spends the same search budget. These comparisons measure outcomes of complete search configurations under a common budget.
+
+Madaan et al.\ (2023) demonstrated a more general pattern in Self-Refine, where an LLM generates a response, critiques it and uses that critique to revise the response \cite{madaan2023}. They report improvements over initial responses on the tasks in their study, without additional task-specific training for the refinement loop. The thesis draws on this pattern when returning compiler errors for correction and when showing the model training scores before it writes a second set of blueprints. In the latter case the feedback comes from an external scoring procedure. Improvements on language and reasoning benchmarks do not guarantee that refinement on financial training results improves future performance. Refinement can also improve a model's ability to fit noise, which is a reason for repeating the feedback step in the placebo experiment.
+
+\subsection{Financial predictions and information leakage}
+
+Information leakage occurs when information from outside the permitted historical data reaches a decision that is supposed to use only the past. Separating training and testing dates for the market sample addresses reuse of that sample. A pretrained model also has internal parameters, or weights, learned from text. The training collection may include material from the test period even when the recent market observations are absent from the prompt.
+
+Lopez-Lira and Tang (2023) use language-model judgements of news headlines to form sentiment signals and examine their association with stock returns \cite{lopezlira2023}. They report return predictability in their stock-news setting and stronger forecasting ability for larger models. This is evidence that model capabilities can matter for a task with economically relevant text as input. A proposal for an operator tree has a different information channel. A model generating a tree from an operator list and training summaries faces a different task from a model reading company news, so the headline evidence gives no expected effect size for the search comparison here.
+
+Glasserman and Lin (2023) distinguish look-ahead information about a company from a distraction effect in which general knowledge about a named company can interfere with interpreting its headline \cite{glasserman2023}. They remove identifiers and compare the resulting headline strategies with the originals. Within the model's training window, anonymised headlines performed better, which the authors interpret as distraction dominating the effect of look-ahead in that experiment. This motivates hiding the instrument name when posing the blueprint task, while leaving open the question of whether the model can recall useful generic formulas. Hiding the name also cannot replace test-period isolation elsewhere in the pipeline. The thesis separately checks the model's ability to recall monthly price levels and directions. That check has a narrower scope than a test of all prior knowledge in the model's weights.
+
+
+\section{Evaluation, Backtest Overfitting and Data Snooping}
+
+\subsection{What a selected backtest can establish}
+
+A later test period addresses the question of how the selected rule behaves after the period used to choose it. A separating validation period can be used to choose between candidates when the test period is kept closed. A period effectively becomes validation data if a poor result on it leads a researcher to change the grammar, the configuration or the reporting rule. Even with a genuinely untouched test period, one realised performance statistic can be positive by chance. A benchmark is a reference for deciding how exceptional that statistic is. A p-value measures how often a test statistic at least as extreme as the observed one occurs under the specified null. It can be a trading rule that uses less information, a distribution under a specified null, or a controlled benchmark in which the true pattern is known. Each benchmark answers a different question.
+
+White (2000) developed the Reality Check, which uses a bootstrap to test the best performance relative to a benchmark while accounting for the candidate models considered \cite{white2000}. The method makes the multiple-comparison problem part of the null distribution, so a large statistic from one model must be read in the context of the full collection. Hansen (2005) developed the test for Superior Predictive Ability (SPA), using standardisation and a null construction designed to reduce the influence of poor or irrelevant alternatives \cite{hansen2005}. The paper shows improved power in settings where the Reality Check loses sensitivity. These methods supply formal tests when model performance series against a benchmark are available. For a pipeline in which the candidate set and the later choices can change with the data, the reference in this thesis instead regenerates those choices on each shuffled path.
+
+Harvey and Liu (2015) study how to discount a backtested Sharpe ratio when the result is selected from multiple trials \cite{harvey2015}. Their adjustment depends on the evidence about the number and distribution of searches, so an identical observed Sharpe can imply different evidence in different search settings. Harvey, Liu and Zhu (2016) apply multiple-testing methods to the published cross-section of expected stock returns and argue that a higher evidential hurdle is warranted for new factors \cite{harvey2016}. An asset-pricing factor in that context is a variable used to explain differences in expected returns across assets. Their argument about repeated trials applies to interpreting a mined formula, although the universe of published equity factors and a tree of highly dependent formula trials are different populations. Bailey and L\'opez de Prado (2014) also emphasise that selection and non-normal returns can make a headline Sharpe overly persuasive \cite{bailey2014}.
+\ifdsr
+Their Deflated Sharpe Ratio compares an observed Sharpe with a benchmark based on the expected best trial and accounts for skewness and kurtosis. Sharpe estimates for related strategies share data and may have similar exposures, making the number of effectively independent trials hard to specify. The thesis reports the measure as a supplement and uses the observed distribution from rerunning the pipeline as its primary placebo reference.
+\fi
+
+Bailey et al.\ (2017) propose estimating the probability of backtest overfitting by comparing winners on one split with their ranks on paired complementary splits \cite{bailey2017}. Their combinatorial construction shows how a seemingly strong in-sample strategy can tend to rank poorly on data held aside. The method characterises the reliability of a selection rule among a collection of candidates. The real-run question here asks where the frozen procedure ranks against a null that regenerates the entire candidate collection, so the two approaches characterise different objects.
+
+\subsection{Resampling, before-the-run controls and detectability}
+
+Aronson (2006) develops a framework for judging technical trading rules with statistical tests, including resampling and randomisation \cite{aronson2006}. The examples show why a rule discovered from a large search must be interpreted against the search process that produced it. Masters (2020) treats permutation and randomisation in trading-system development and gives algorithms for comparing a development procedure with versions run on rearranged data \cite{masters2020}. Repeating the development steps exposes the null runs to the same opportunities to select appealing backtests. This thesis applies that idea to blueprint generation with feedback, search, validation and portfolio combination, all of which can affect the final return series. The shuffled sample defines which market properties are preserved, so the resulting calibration has an explicit scope.
+
+L\'opez de Prado (2018) discusses financial backtest design, including removing training observations whose outcome intervals overlap those of a test set and imposing a gap around that set \cite{lopezdeprado2018}. An outcome interval is the period from which a prediction target is computed. These methods address information overlap when a target includes later returns. The book also discusses controlled synthetic experiments as a way to study backtesting. Arian, Norouzi Mobarekeh and Seco (2024) compare several out-of-sample testing methods in a synthetic setting with known structure \cite{arian2024}. They report that their combinatorial purged cross-validation design mitigates overfitting better than the comparators in that controlled experiment. Combinatorial validation forms several training and test splits, and purging removes observations whose information intervals overlap across a split. Their outcome is evidence about those designs given that data-generating process. The planted benchmark here measures how often a search returns a formula similar to a specific known expression at the available strengths and budgets.
+
+Lo (2002) derives the sampling behaviour of Sharpe estimates under alternative return assumptions, including serial dependence \cite{lo2002}. His results explain why multiplying a daily Sharpe by the square root of a trading-year length is a convention whose statistical interpretation depends on return dynamics. A brief test period can leave considerable uncertainty even with no data leakage. Ledoit and Wolf (2008) develop robust inference for a difference of Sharpe ratios and recommend a studentised time-series bootstrap, with simulation evidence on the performance of their method \cite{ledoit2008}. Studentisation scales a statistic by its estimated standard error. Their work motivates accounting for the dependence between strategies evaluated on the same days. The thesis uses a paired stationary bootstrap percentile interval, which preserves the pairing without performing that studentisation. This is a descriptive assessment of resolution, and the procedure-specific placebo supplies separate evidence on discovery.
+
+K\"unsch (1989) developed block-based bootstrap and jackknife methods for dependent stationary observations \cite{kunsch1989}. Stationarity here means that the time-series distribution is stable under a shift of the observation dates. Politis and Romano (1994) proposed the stationary bootstrap, in which random-length blocks of adjacent observations produce stationary resamples and can be used for uncertainty estimation \cite{politis1994}. These works explain how to preserve some of the data's ordered dependence when estimating a statistic's sampling variation. They play a different role from the deliberately disruptive bar-shuffle placebo. On the controlled recovery comparisons, Holm (1979) introduced a sequentially rejective method that controls the probability of any false rejection across a family of tests \cite{holm1979}. Such adjustment deals with having several planned contrasts. It cannot make small recovery samples informative about small effects.
+
+\section{Single-Instrument and Futures Strategies}
+
+Moskowitz, Ooi and Pedersen (2012) document time-series momentum across liquid futures markets \cite{moskowitz2012}. Time-series momentum uses an instrument's own past return to determine the direction of a position. They find return persistence over intermediate horizons and partial reversal at longer horizons, and show that a portfolio of time-series momentum strategies across asset classes has a distinct performance profile. The thesis comparator uses the sign of a past return on VN30F1M, with the lookback chosen on validation. The longer-horizon evidence and diversification from a multi-asset futures portfolio do not carry over automatically to this intraday, single-instrument rule. It is a useful trading reference because it is simple, interpretable and can be executed with the same fee and exposure conventions.
+
+There are two different units of observation in the relevant literature. A stock study may estimate the association between predictions and subsequent returns across many stocks on one day. Those stocks are exposed to common news and their observations are dependent, but their relative performance gives information for testing how well a rule orders stocks. With one instrument, there is no cross-section to order. The historical path supplies observations from successive bars and days. More frequent measurement can add information about movements within a day, but neighbouring bars and their rolling windows overlap, positions are held through successive intervals, and volatility can persist. Consequently the number of observations is not the same as the number of independent chances to distinguish a persistent trading advantage from noise.
+
+Trading rules also depend on contract mechanics. A front-month series links the prices of successive expiring contracts. Rolling a position from one expiry into the next can incur a price difference and trading fees. Margin allows the same capital to sustain a larger position than the unlevered cash value would allow, and sufficiently adverse prices can force early liquidation. A stock-ranking IC does not include these account-level effects. A backtest of one directional strategy needs a mapping from the signal through position changes and execution prices to account returns. Comparing the discovery system with time-series momentum and buy-and-hold on that mapping helps show whether complexity improves on a simple exposure to the same instrument.
+
+The distribution of returns can change across economic conditions. Hamilton (1989) used a latent Markov state to model changes in the growth rate of economic output and infer regimes associated with the business cycle \cite{hamilton1989}. Rabiner (1989) systematised the evaluation, state-inference and fitting problems of hidden Markov models in the context of speech recognition \cite{rabiner1989}. A latent state is an unobserved category inferred from the series it helps generate. In finance, the same mathematical idea can describe market conditions and supply simulated paths for examining risks. Such simulations reflect features imposed by the model. Identifying a regime or passing a simulation-based risk screen does not directly test whether a formula-discovery procedure distinguishes real data from a specified null. That distinction led to the role of HMMs in this thesis being limited to risk description and earlier development history.
+
+\section{Limitations of Existing Studies}
+
+\subsection{Comparisons and controlled recovery}
+
+The reviewed alpha-mining studies show that search algorithms can generate formulas and that some resulting collections work on later stock data \cite{yu2023,xu2024,ren2024,tang2025,shi2026}. They also illustrate distinct ways of organising an automated search. A test that compares two complete systems changes several components at once, such as how candidates are proposed, how many are evaluated, which expressions the grammar allows and how outputs are combined. An \emph{ablation} is a comparison that removes or changes a component while holding important aspects of the experiment fixed. In interpreting an LLM's role, it is useful to hold the grammar, backtester and number of attempts fixed and compare against search with that component removed. A random sampler under the same budget then shows how much the search learns from scores compared with sampling the grammar alone. The direct-prompt comparison in Shi et al.\ tests a different contrast, between LLM outputs elicited in different ways and a larger search framework.
+
+Table~\ref{tab:checklist} summarises the checks reported by the three LLM alpha-mining studies most directly related to this work. The equal-budget row asks about both a search without LLM guidance and a random search over the same space. The test-period row concerns whether the period is withheld from all selection decisions. A later date in a split establishes chronology but by itself says little about whether the reported configuration was frozen before those results were read. A leakage probe addresses only the information channel it tests.
 
 \begin{table}[H]
 \centering
@@ -265,21 +373,732 @@ Planted-signal benchmark & -- & -- & -- & \checkmark \\
 \end{tabularx}
 \end{table}
 
-\section{Data Snooping and Statistical Significance}
+The two controls used in this thesis are missing from the three LLM mining evaluations in the table. A whole-procedure placebo asks how often the search would return apparently good strategies on rearranged paths. A planted benchmark asks how often the search can identify a relationship of specified form and strength when the relation genuinely enters the data. Running the first control without the second would leave open whether the procedure had any chance of detecting a meaningful signal. Running the second without the first would say little about the chance of strong real-world performance in the absence of a relevant relationship. Together the controls make a negative result interpretable within the sensitivity and the null construction of the experiment.
 
-When a model is selected from a search, its performance must be compared with the distribution of the \emph{best} of all tried models: the Reality Check of White \cite{white2000} and the SPA test of Hansen \cite{hansen2005}. Aronson \cite{aronson2006} applied such tests and Monte Carlo permutations to technical trading rules, and Masters \cite{masters2020} extends permutation tests to entire trading-system development procedures: the procedure is rerun on many permuted datasets, and the real result is ranked among the permuted ones. Backtested Sharpe ratios can be haircut for the number of trials \cite{harvey2015,harvey2016} or deflated \cite{bailey2014}, and the probability of backtest overfitting can be estimated \cite{bailey2017}. Lo \cite{lo2002} gives the sampling distribution of the Sharpe ratio, which fixes how much data is needed to detect an edge, and Ledoit and Wolf \cite{ledoit2008} discuss tests of the difference between two Sharpe ratios. Synthetic data with known properties let one check whether a method recovers what is there \cite{lopezdeprado2018,arian2024}.
+\subsection{Resolution, leakage and transfer to one market}
+
+Reported accuracy or portfolio performance is easier to interpret when accompanied by evidence about how much the estimates can vary. Search procedures can return quite different formula sets across seeds, where a seed determines the sequence of random choices. A development study that reports a single run of each method can establish what that run achieved. Differences across algorithms may be comparable to differences across repeats of one algorithm. Power is a separate issue even after repeating the search. Repeated seeds reuse the same market path and do not provide new market histories. A test of a difference in performance therefore needs to account for the number and dependence of observed dates as well as the degree to which the two series share their movements.
+
+Train, validation and test splits limit explicit use of future market data when the information available to each stage is documented. A language model introduces another possible route, because formula suggestions can depend on material in its training collection \cite{glasserman2023,shi2026}. Hiding an instrument label, comparing against direct formula generation, and probing recall each answer different questions. None alone establishes that all choices were made without future information. A practical distinction is whether the model saw outcomes from the test period in the study's prompt or could have learned relevant material before the study started. The first question can be answered from the execution protocol. The second can often be addressed only through targeted probes.
+
+The single-instrument setting amplifies these limitations. A stock-ranking model can learn which companies are likely to outperform other companies on a date. A directional index-futures rule must decide whether the one asset will rise or fall enough to cover costs after the fill. A cross-sectional investment simulation and an index-futures trading simulation can both be rigorously run while answering different questions. The appropriate comparison here uses the same return dates and execution conventions, and also explicitly measures how a real-run Sharpe ranks among outcomes on the bar-shuffle placebo. This design improves traceability of the evidence without increasing the amount of market history available.
 
 \section{Research Gap}
 
-\begin{enumerate}
-  \item Evaluation protocols for alpha-mining systems were developed for cross-sectional equities. For a single instrument the same protocol has far less statistical power, and the studies reviewed do not address how to compensate.
-  \item Published LLM-based systems are compared with each other, but not with what the same procedure finds when no signal exists, not with the same search without the LLM, and not on their ability to recover a known signal.
-  \item No study evaluates an LLM-guided search for directional signals on Vietnamese index futures.
-\end{enumerate}
+\paragraph{Evaluation for a single instrument.}
+Much of the reviewed formula-mining evidence concerns panels of equities, where multiple assets can be compared at each date. The first gap is to adapt evaluation to a directional strategy whose market evidence accumulates only through time. In VN30F1M, the inference needs to account for selection across formulas, a limited number of evaluation dates and dependence between strategies on the same days. This thesis pairs walk-forward estimates with a sensitivity calculation, a paired comparison and controlled data experiments.
 
-%══════════════════════════════════════════════════════════════════════════════
-\chapter{METHODOLOGY}
+\paragraph{Effect of language-model guidance.}
+The second gap is to evaluate the model's structural contribution separately from the advantages of a large search and the opportunities for after-search selection. Equal-budget MCTS without blueprints and random sampling of the same grammar provide search references. A frozen set of formulas written directly by the model provides a separate reference for what the model contributes without search. The placebo reruns the feedback and selection pipeline, and the planted benchmark compares recovery of known formulas at an assigned strength. Their roles differ from a contest between complete systems on one test dataset.
+
+\paragraph{VN30 index futures.}
+The third gap is an application gap. Among the studies reviewed here, none evaluates LLM-guided formula search for directional trades in Vietnamese index futures. The instrument's settlement, contract roll and fee conventions influence how a candidate signal translates into a return, and the scope of the evidence is limited to the futures series and bar frequency studied here. The methods in Chapters~\ref{ch3} and~\ref{ch4} make those conventions and the frozen experimental decisions explicit.
+
+
+\chapter{MATHEMATICAL BACKGROUND}
 \label{ch3}
+
+\section{Prices, Returns and the Futures Contract}
+\label{sec:math-prices}
+
+\subsection{Observations and returns}
+
+\begin{definition}[Bar and bar return]
+A bar summarises trading over one observation interval. For bar \(t\), let \(O_t,H_t,L_t,C_t,V_t\) be its opening, highest, lowest and closing prices and its traded volume, respectively. A bar return measures the relative change between consecutive closing prices.
+\end{definition}
+
+\begin{equation}
+r_t=\frac{C_t}{C_{t-1}}-1,\qquad t\ge 2.
+\label{eq:bar-return}
+\end{equation}
+The next-bar return for a signal observed at \(t\) is \(r_{t+1}\). At the start of a reconstructed path the first return is a zero placeholder because the first close is supplied separately. At the end of a segment, the last signal has no next-bar return within that segment. Bar returns describe price movements. Daily strategy returns, defined below, describe changes in a trading account after fees.
+
+\paragraph{Illustration.} If three consecutive closes are \(100,102,101\) index points, the second bar returns \(102/100-1=2\%\) and the third returns \(101/102-1\approx-0.9804\%\). The return attached to a forecast made when the second bar closes is the third bar's return.
+
+\subsection{Contracts, exposure and trading costs}
+
+\begin{definition}[Target and executed position]
+A target is a signed number specifying how much exposure a strategy requests. A positive target is long (it benefits from price rises), a negative target is short (it benefits from price falls), and zero is flat. A futures contract converts each point of price change into a fixed cash amount per contract. The simulator updates account equity, the value of the trading account, as prices move.
+\end{definition}
+
+Write \(u_t\) for the target at the close of bar \(t\) and \(\tilde u_t\) for the target executed at that close. The first bar starts flat, and an unavailable shifted target is filled with zero. Let \(f\) be the first bar with a nonzero \(\tilde u_t\), \(E_0\) the initial capital, \(M\) the multiplier, and \(m_0\) the initial margin rate. Margin is collateral required to support an exposure. The first \emph{active execution} close, \(C_f\), fixes the sizing base for the entire backtest of that segment.
+\begin{align}
+\tilde u_1 &=0,\qquad \tilde u_t=u_{t-1}\quad(t\ge2), \label{eq:execution-shift}\\
+B &= \operatorname{round}\!\left(\frac{E_0}{C_f M m_0}\right), \label{eq:base-contracts}\\
+q_t &= \operatorname{sgn}(\tilde u_t)\,
+                \operatorname{round}\bigl(B|\tilde u_t|\bigr). \label{eq:signed-contracts}
+\end{align}
+Both rounding operations use nearest-integer rounding with half ties to the even integer. If the capital or sizing price is nonpositive, the sizing routine returns zero. If all shifted targets are zero, the engine returns constant equity. Sizing is fixed in the sense that \(B\) is constant. The number of contracts actually held, \(q_t\), can change with each target.
+
+\begin{definition}[Mark-to-market and netting]
+Mark-to-market values an open position at the prevailing price. Netting charges a fee only for the change in signed holdings. A move from long to short pays for both the contracts sold to close the long and the contracts sold to open the short.
+\end{definition}
+
+Let \(F\) be the fee per contract per side, \(b=2\) the charge in index points per contract for rollover and \(J_t\) the indicator of a rollover bar. The indicator is one when the bar is the last bar of the third Thursday \emph{present in the data} in its month and zero otherwise. Rollover means replacing expiring exposure with exposure to the following contract. The implementation adds a rollover charge on the number of contracts held after the change at bar \(t\).
+\begin{align}
+G_t &= M q_{t-1}(C_t-C_{t-1}), \label{eq:gross-pnl}\\
+F_t^{\rm net} &= F|q_t-q_{t-1}|, \label{eq:netting}\\
+F_t^{\rm roll} &= J_t|q_t|(bM+2F), \label{eq:rollover-fee}\\
+E_t &= E_0+\sum_{j=1}^{t}\bigl(G_j-F_j^{\rm net}-F_j^{\rm roll}\bigr)
+                       \quad\text{before any equity freeze}. \label{eq:equity-pnl}
+\end{align}
+The first bar has zero gross profit and loss (P\&L). For later bars, \(q_{t-1}\) is the position held during the price move, while the fee uses the change executed at the end of that move. An ordinary change in signed contract count is counted as one trade event, even when the change reverses the position. The account is marked at the final close, with fees corresponding to the transactions that the simulation actually executes. Table~\ref{tab:contract} gives the frozen contract and account settings.
+
+\paragraph{Illustration.} With the multiplier and fee in Table~\ref{tab:contract}, holding two long contracts from a close of \(100\) to a close of \(103\) earns \(600{,}000\) Vietnamese dong (VND) before fees. If the desired position at \(103\) changes from two long to one short, the signed change has size three and the fee is \(18{,}000\) VND. A further move from \(103\) to \(101\) then earns \(200{,}000\) VND on the short. A flat target executed at \(101\) costs another \(6{,}000\) VND.
+
+\subsection{Maintenance margin and daily accounting}
+
+\begin{definition}[Maintenance margin and margin call]
+Maintenance margin is the lower collateral threshold at which the simulator liquidates the account's positions. A margin call in this backtest flattens the position and freezes equity at the threshold for the rest of the segment.
+\end{definition}
+
+With maintenance rate \(m_1\), write \(E^\star\) for the threshold. To find a first breach, the engine uses the worst price within the bar for the held direction and accumulates ordinary close-to-close P\&L net of transaction fees \emph{before} applying rollover fees. Let \(E^{\rm pre}_{t-1}\) denote this preliminary close equity on the unliquidated path.
+\begin{align}
+E^\star &= E_0\frac{m_1}{m_0}, \label{eq:margin-threshold}\\
+P_t^{\rm worst} &=
+  \begin{cases}
+    L_t,& \tilde u_{t-1}>0,\\
+    H_t,& \tilde u_{t-1}<0,\\
+    C_t,& \tilde u_{t-1}=0,
+  \end{cases} \label{eq:worst-price}\\
+E_t^{\rm worst} &= E^{\rm pre}_{t-1}
+            +M q_{t-1}(P_t^{\rm worst}-C_{t-1})-F_t^{\rm net},\\
+\tau&=\min\{t:E_t^{\rm worst}\le E^\star\},\qquad
+             q_t=0,\quad E_t=E^\star\quad(t\ge\tau).
+\label{eq:margin-call}
+\end{align}
+The final line applies when a breach exists. Thus a bar can trigger a margin call even if its closing price would leave the account above the threshold. The engine calculates rollover fees after the breach check and uses the flattened contracts from the breach onwards.
+
+\begin{definition}[Daily account return]
+Write \(D_j\) for the last marked equity of the \(j\)-th observed calendar date in a segment. A daily account return expresses the change in that equity as a fraction of the original capital. Dates without bars contribute no observation.
+\end{definition}
+
+\begin{align}
+D_0&=E_0,\qquad x_j=\frac{D_j-D_{j-1}}{E_0}, \label{eq:daily-return}\\
+\frac{D_j}{E_0}&=1+\sum_{i=1}^{j} x_i. \label{eq:additive-equity}
+\end{align}
+Equation~\eqref{eq:daily-return} is the walk-forward reporting convention, including the first day's P\&L. The training and validation backtest metric routine instead sets the first daily return to zero and differences later days in the same way. Because the denominator is fixed, returns add. This distinction matters when evaluation segments are joined. Each simulated account is sized anew in its segment, and the combined curve accumulates the resulting returns on initial capital.
+
+\paragraph{Illustration.} Suppose the last equity over three days is \(990,1005,1000\) million VND, starting from \(1000\) million. The walk-forward returns are \(-0.010\), \(+0.015\) and \(-0.005\), giving normalised equity of \(0.990\), \(1.005\) and \(1.000\) at the three closes. The metric routine substitutes zero for the first return when it calculates daily risk ratios. Its closing equity still comes from the account itself.
+
+\subsection{Pearson correlation, Spearman correlation and the information coefficient}
+
+\begin{definition}[Correlation and ranks]
+Pearson correlation measures linear co-movement after centring and scaling two sets of paired observations. Spearman rank correlation measures whether the observations move together in order. A rank is an observation's position in the sorted sample, with ties receiving the average of the positions they occupy.
+\end{definition}
+
+On the retained pairs \((x_i,y_i)\), \(1\le i\le n\), let \(\bar x,\bar y\) be their respective means and \(R(x),R(y)\) their vectors of ranks. Both correlations range from \(-1\) to \(1\) when defined.
+\begin{align}
+\rho_P(x,y) &=
+  \frac{\sum_{i=1}^{n}(x_i-\bar x)(y_i-\bar y)}
+  {\sqrt{\sum_{i=1}^{n}(x_i-\bar x)^2\,\sum_{i=1}^{n}(y_i-\bar y)^2}},
+  \label{eq:pearson}\\
+\rho_S(x,y) &= \rho_P\bigl(R(x),R(y)\bigr).
+\label{eq:spearman}
+\end{align}
+A constant series gives a zero denominator. Adding a constant or multiplying by a positive number leaves the ranks alone. A strictly decreasing transformation reverses the ranks and changes a defined Spearman correlation's sign.
+
+\begin{definition}[Information coefficient]
+The information coefficient (IC) is Spearman correlation between a signal observed at one bar and the return ending at the following bar.
+\end{definition}
+
+For signal series \(a\), the scoring routine aligns the series by bar, drops pairs with a missing value and applies the following convention. A missing numeric value is denoted NaN.
+\begin{equation}
+\operatorname{IC}(a)=
+\begin{cases}
+\rho_S\bigl((a_t)_t,(r_{t+1})_t\bigr),&
+ \text{at least 20 retained pairs and both series vary},\\
+0,&\text{otherwise}.
+\end{cases}
+\label{eq:ic}
+\end{equation}
+An IC measures association at the specified forecast horizon. The backtest's one-bar execution delay moves the first held price interval one bar further forward, and the trading reward also accounts for costs and contract sizing.
+
+\paragraph{Illustration.} For four paired observations \(x=(1,2,2,4)\) and \(y=(4,1,2,3)\), the Pearson numerator is \(-0.5\) and the denominator is \(\sqrt{4.75\cdot5}\), giving about \(-0.103\). Their ranks are \((1,2.5,2.5,4)\) and \((4,1,2,3)\). The rank numerator is \(-1.5\) and the denominator is \(\sqrt{4.5\cdot5}\), so Spearman correlation is about \(-0.316\). These four pairs illustrate the rank calculation. The scoring routine would return zero for an IC estimated from only these pairs.
+
+\section{Formulaic Alphas}
+\label{sec:math-alphas}
+
+\subsection{Rolling operators}
+
+\begin{definition}[Formula, operator and rolling window]
+A formulaic alpha applies named operations to historical series and constants and returns one value per bar. An operator takes its inputs from the branches immediately below it in the formula tree. A rolling or trailing window contains the current bar and the preceding \(d-1\) bars.
+\end{definition}
+
+Write \(W_t(x;d)=(x_{t-d+1},\ldots,x_t)\) and \(x^{(t)}_j=x_{t-d+j}\) for \(1\le j\le d\). A rolling operator produces NaN when the history is too short (the warm-up period) or when a required window contains NaN. This rule uses all \(d\) observations. It applies at each level, so a formula that nests two rolling operators needs enough data for both. Windows are positive integers. The grammar searches the following set at the thesis frequency.
+\begin{equation}
+d\in\{2,3,5,10\}.
+\label{eq:primitive-grid}
+\end{equation}
+The operators \code{ts\_mean}, \code{ts\_sum}, \code{ts\_max} and \code{ts\_min} return, respectively, the average, sum, largest and smallest value in the window.
+\begin{align}
+\mu_t(x;d)&=\frac1d\sum_{j=1}^{d}x_j^{(t)},&
+\operatorname{Sum}_t(x;d)&=\sum_{j=1}^{d}x_j^{(t)},\label{eq:mean-sum}\\
+\operatorname{Max}_t(x;d)&=\max_{1\le j\le d}x_j^{(t)},&
+\operatorname{Min}_t(x;d)&=\min_{1\le j\le d}x_j^{(t)}. \label{eq:max-min}
+\end{align}
+For a window lying in \([a,b]\), the mean lies in \([a,b]\), the sum in \([da,db]\), and both extrema in \([a,b]\) with values attained within the window. Without bounds on the inputs these four operators have no fixed finite output bounds.
+
+\begin{definition}[Rolling rank, standardisation and extrema locations]
+A rolling rank locates the latest value in its own history. Standardisation measures how far that value lies from its rolling mean in units of the rolling standard deviation. An extrema location records the bar at which an extreme occurs, counted from the oldest bar in the window.
+\end{definition}
+
+Let \(\#\) stand for the number of elements of a set. The \code{ts\_rank} operator divides the latest value's mid-rank by the window length. The \code{ts\_zscore} operator uses sample standard deviation. Its degrees-of-freedom setting (\code{ddof}) is the amount subtracted from \(d\) in the variance denominator. The extrema-location operators \code{ts\_argmax} and \code{ts\_argmin} choose the first occurrence when the largest or smallest value ties.
+\begin{align}
+\operatorname{Rank}_t(x;d)&=
+ \frac{\#\{j:x_j^{(t)}<x_t\}
+     +\tfrac12(1+\#\{j:x_j^{(t)}=x_t\})}{d}, \label{eq:rolling-rank}\\
+s_t(x;d)&=\left(\frac{\sum_{j=1}^{d}
+                 (x_j^{(t)}-\mu_t(x;d))^2}{d-1}\right)^{1/2},
+                 \qquad d\ge2, \label{eq:rolling-sd}\\
+Z_t(x;d)&=
+ \begin{cases}
+  (x_t-\mu_t(x;d))/s_t(x;d),& s_t(x;d)>10^{-12},\\
+  0,& \text{otherwise on a window without NaN},
+ \end{cases}\label{eq:rolling-z}\\
+\operatorname{Argmax}_t(x;d)&=\min\{j:x_j^{(t)}=\operatorname{Max}_t(x;d)\},
+                   \label{eq:argmax}\\
+\operatorname{Argmin}_t(x;d)&=\min\{j:x_j^{(t)}=\operatorname{Min}_t(x;d)\}.
+                   \label{eq:argmin}
+\end{align}
+The one-based extrema locations have range \(\{1,\ldots,d\}\). The rank is a fraction in \([1/d,1]\). For finite inputs without NaN, the z-score at fixed \(d\ge2\) lies in \([-(d-1)/\sqrt d,(d-1)/\sqrt d]\). To see this, the sum of the other centred observations is the negative of the current deviation, and the sum of their squares is at least that deviation squared divided by \(d-1\). The zero fallback is within the same bound. At \(d=1\), the sample deviation is undefined and the implementation returns zero for a nonmissing window. The thesis ladder starts at two.
+
+\begin{definition}[Rolling correlation]
+The \code{ts\_corr} operator measures linear co-movement within two windows of the same length. The values are paired by position in the two input arrays.
+\end{definition}
+
+Write \(X_j=x_j^{(t)}-\mu_t(x;d)\), \(Y_j=y_j^{(t)}-\mu_t(y;d)\) and \(D=\sqrt{(\sum_j X_j^2)(\sum_j Y_j^2)}\). Define \(\operatorname{clip}(v,a,b)=\min(b,\max(a,v))\).
+\begin{equation}
+\operatorname{Corr}_t(x,y;d)=
+\begin{cases}
+\operatorname{clip}\bigl(\sum_j X_jY_j/D,-1,1\bigr),&D>10^{-12},\\
+\mathrm{NaN},&D\le10^{-12}.
+\end{cases}
+\label{eq:rolling-corr}
+\end{equation}
+The correlation returns NaN also when either input window contains NaN. Its defined output is in \([-1,1]\), with clipping protecting the bound against numerical rounding. Its small-denominator test uses the product of the two centred sums of squares under the square root.
+
+\paragraph{Illustration.} For a four-bar window \(x=(2,5,2,5)\), the sum is \(14\), mean \(3.5\), maximum \(5\) and minimum \(2\). The last \(5\) shares ranks \(3\) and \(4\), so its rolling rank is \(3.5/4=0.875\). The sample deviation is \(\sqrt{9/3}=\sqrt3\), giving a z-score \(1.5/\sqrt3\approx0.866\). The extrema locations are \(2\) and \(1\). With \(y=(1,4,1,4)\), the two centred windows coincide and their correlation is \(1\). With a constant \(y\) the correlation is NaN. For a four-bar operator the first three outputs are NaN before this first full window.
+
+\subsection{Arithmetic, logic and dimensional typing}
+
+\begin{definition}[Pointwise operators]
+A pointwise operator applies its rule independently at each bar. Arithmetic operators produce numbers, comparisons produce truth values, and logical operators combine truth values.
+\end{definition}
+
+For numeric inputs \(x,y\), the code evaluates
+\begin{align}
+\operatorname{add}(x,y)&=x+y,&
+\operatorname{sub}(x,y)&=x-y,\\
+\operatorname{mult}(x,y)&=xy,&
+\operatorname{div}(x,y)&=\frac{x}{y+10^{-8}}.
+\label{eq:operator-arithmetic}
+\end{align}
+As input magnitudes vary, none of these arithmetic operators has a universal finite bound. Ordinary arithmetic propagates NaN. Division adds a small constant to the denominator, so a zero divisor gives a finite value for ordinary finite numerators, but a divisor exactly equal to \(-10^{-8}\) still gives a singularity. Comparisons use the ordinary strict inequalities and exact numerical equality, and any comparison to NaN here yields false. On Boolean inputs \(b,c\), \code{and\_}, \code{or\_} and \code{not\_} use conjunction, disjunction and negation.
+\begin{align}
+\operatorname{greater\_than}(x,y)&=[x>y],&
+\operatorname{less\_than}(x,y)&=[x<y],&
+\operatorname{equal}(x,y)&=[x=y],\\
+\operatorname{and}(b,c)&=b\land c,&
+\operatorname{or}(b,c)&=b\lor c,&
+\operatorname{not}(b)&=\neg b .
+\end{align}
+Here brackets denote a truth value. Every comparison and logical operator has output range \(\{\mathrm{false},\mathrm{true}\}\).
+
+\paragraph{Illustration.} For three values \(x=(4,6,6)\) and \(y=(2,6,3)\), subtraction gives \((2,0,3)\). Division gives approximately \((2,1,2)\) to six decimal places after the small denominator adjustment. The greater-than comparison is (true, false, true), and equality is (false, true, false). Their logical disjunction is true at all three bars.
+
+\begin{definition}[Dimension and typing judgement]
+A dimension records the kind of quantity a formula represents. A typing judgement \(e:D\) says that the expression \(e\) has dimension \(D\). The grammar distinguishes price \(\mathrm P\), volume \(\mathrm V\), dimensionless numeric ratio \(\mathrm R\) and Boolean \(\mathrm B\).
+\end{definition}
+
+Prices are measured in index points and volume counts traded contracts. The ratio category includes ranks and standardised values as well as quotients. Constants supplied to an open numeric slot are offered when the slot can accept a ratio and is not directly under a rolling operator. A literal already present in a formula can take any numeric dimension compatible with the other arguments. A scalar-only expression can still fail evaluation because both rolling operators and the final evaluator require series.
+
+Let \(\mathcal N=\{\mathrm P,\mathrm V,\mathrm R\}\). The typing judgements describe the data arguments. The window length is an operator parameter and does not enter those judgements.
+\begin{align}
+O,H,L,C&:\mathrm P,& V&:\mathrm V,\\
+x:D &\ \Longrightarrow\ \operatorname{op}(x;d):D
+ &&\text{for mean, sum, maximum and minimum},\notag\\[-2pt]
+&&& D\in\mathcal N, \label{eq:type-rolling-keep}\\
+x:D &\ \Longrightarrow\ \operatorname{op}(x;d):\mathrm R
+ &&\text{for rank, z-score and extrema locations},\notag\\[-2pt]
+&&& D\in\mathcal N, \label{eq:type-rolling-ratio}\\
+x:D,\ y:D' &\ \Longrightarrow
+    \operatorname{Corr}(x,y;d):\mathrm R,
+ && D,D'\in\mathcal N.
+\label{eq:type-corr}
+\end{align}
+Correlation may pair unlike dimensions because both inputs lose their individual scale in the coefficient. In contrast, addition, subtraction and direct comparison require operands of one numeric dimension. Products must have a dimensionless side. Quotients may cancel matching dimensions or divide by a dimensionless value.
+\begin{align}
+x:D,\ y:D &\ \Longrightarrow\ \operatorname{add}(x,y),\operatorname{sub}(x,y):D,
+                               &&D\in\mathcal N,\\
+x:D,\ y:D &\ \Longrightarrow\ [x>y],[x<y],[x=y]:\mathrm B,
+                               &&D\in\mathcal N,\\
+x:D,\ a:\mathrm R &\ \Longrightarrow\
+       \operatorname{mult}(x,a),\operatorname{mult}(a,x):D,
+                               &&D\in\mathcal N,\\
+x:D,\ y:D &\ \Longrightarrow\ \operatorname{div}(x,y):\mathrm R,
+                               &&D\in\mathcal N,\\
+x:D,\ a:\mathrm R &\ \Longrightarrow\ \operatorname{div}(x,a):D,
+                               &&D\in\mathcal N,\\
+b:\mathrm B,\ c:\mathrm B &\ \Longrightarrow\
+      b\land c,\ b\lor c,\ \neg b:\mathrm B.
+\end{align}
+
+\begin{definition}[Blueprint and depth]
+A blueprint is a formula tree with open slots, written as question marks. It can also leave rolling windows or template parameters unspecified. The depth of a slot is the number of edges from the tree root to that slot, including a numeric template wrapper if present.
+\end{definition}
+
+The grammar computes sets of possible dimensions from the leaves up to the root. For an operator \(\operatorname{op}\) with allowed child sets \(S_1,\ldots,S_k\), let \(g_{\operatorname{op}}\) be its partial type function, defined only for the combinations in the typing rules.
+\begin{equation}
+S_{\operatorname{op}}=
+\{g_{\operatorname{op}}(D_1,\ldots,D_k):
+    D_j\in S_j,\ g_{\operatorname{op}}(D_1,\ldots,D_k)\text{ defined}\}.
+\label{eq:type-sets}
+\end{equation}
+A second pass from the root towards the slots removes dimensions that cannot satisfy their parents. The search permits numeric operator expansion when the remaining depth budget is positive, with depth limit four. At the boundary, a Boolean slot can use a comparison with terminal operands because there is no Boolean leaf. A chosen field or operator must allow a complete typed tree within these rules. Thus feasibility depends on both the slot's location and the rest of the tree.
+
+\paragraph{Running illustration, blueprint.} Blueprint 2 in Appendix~\ref{app:blueprints}, \code{sub(ts\_max(?), ts\_min(?))}, asks for a difference between a recent maximum and a recent minimum. The two branches must agree in type. A search can fill the first with \code{high} and the second with \code{low}; both are price series. With window ten for each operator the completed expression is \code{sub(ts\_max(high, 10), ts\_min(low, 10))}. Replacing the second input by \code{volume} with the first still \code{high} fails the type check because a price and a volume cannot be subtracted. The chosen completion measures the price range seen over its ten most recent bars.
+
+\subsection{From a formula to a target position}
+\label{sec:math-templates}
+
+\begin{definition}[Position template]
+A position template converts one formula value into a trading target. The scale \(w=0.2\) fixes the magnitude of a single formula's nonzero target. A direction \(d_{\rm sign}\in\{-1,+1\}\) decides whether the template trades its ordinary sign or its reverse.
+\end{definition}
+
+Let \(a_t\) be the alpha series and let \(\mathbf 1_{\{\cdot\}}\) denote an indicator. A numeric root whose declared operator output is left unresolved can be wrapped in NORMALIZED, as can price and volume roots. In particular, numeric wrapper choice for a blueprint uses its declared operator category, while the dimension pass uses the concrete typing rules. For instance, the extrema-location operators have a declared unresolved output for wrapping and a concrete ratio output in dimension checking. Division has a declared ratio output, so its wrapped blueprint must admit a ratio at the root even though the general division rule permits a price or volume result. NORMALIZED compares a signed rolling z-score with a positive and a negative threshold.
+\begin{align}
+v_t &= d_{\rm sign}\,Z_t(a;h),\\
+u_t^{\rm norm} &=w\left(\mathbf 1_{\{v_t>\theta\}}
+                               -\mathbf 1_{\{v_t<-\theta\}}\right),
+                               \label{eq:normalized-position}\\
+h&\in\{2,3,5,7,10\},&
+\theta&\in\{0.5,1.0,1.5,2.0,2.5\}.
+\end{align}
+The RATIO template compares the alpha directly with two thresholds.
+\begin{align}
+u_t^{\rm ratio}&=w d_{\rm sign}
+       \left(\mathbf 1_{\{a_t>U\}}-\mathbf 1_{\{a_t<L\}}\right),
+       \label{eq:ratio-position}\\
+U&\in\{60,65,70,75,80\},&
+L&\in\{20,25,30,35,40\}.
+\end{align}
+The comparisons are strict and the RATIO template applies no rescaling. The finite rolling ratio outputs are fractions in \([1/d,1]\), indices in \(\{1,\ldots,d\}\), z-scores with the fixed-window bounds above, and correlations in \([-1,1]\). Ratio-valued arithmetic can have a wider range. For both numeric templates, a NaN supplied to the threshold comparison satisfies neither inequality and gives a flat target.
+
+BOOLEAN acts on the truth values generated by comparisons and logical operators:
+\begin{equation}
+u_t^{\rm bool}=w d_{\rm sign}\bigl(2\mathbf 1_{\{a_t=\mathrm{true}\}}-1\bigr).
+\label{eq:boolean-position}
+\end{equation}
+A Boolean root in the grammar evaluates to true or false, including at bars where its underlying comparisons receive NaN. During warm-up a false comparison can trigger a short, and its negation is true. The implementation casts its input to Boolean. If a floating NaN were passed directly to the BOOLEAN branch, that cast would be true; the typed Boolean formula supplies a truth value instead. Both directions are scored on training; the better training direction is retained, with the positive direction retained on an exact tie.
+
+\paragraph{Illustration.} For RATIO inputs \(19,20,75,76\) with \(L=20\), \(U=75\) and positive direction, the four targets are \(-0.2,0,0,+0.2\). Both threshold ties give zero. For a Boolean sequence (true, false, true), the same positive direction gives targets \(+0.2,-0.2,+0.2\).
+
+\paragraph{Running illustration, signal and execution.} Consider six illustrative bars, preceded by nine bars, each with high \(101\), low \(99\) and close \(100\). The earlier bars supply the ten-bar history as required. Use the price-range formula above, \(h=2\), \(\theta=0.5\) and positive direction. The first displayed range is \(104-99=5\). At bar \(11\), the rolling high is still \(104\), the rolling low is now \(97\), and the range is \(7\). The mean of \(5\) and \(7\) is \(6\), and their sample deviation is \(\sqrt2\); the z-score is therefore \(1/\sqrt2\approx0.707\). The same two-bar calculation produces a positive trigger whenever these range values rise, with zero z-score on a constant window.
+\begin{center}
+\small
+\begin{tabular}{rrrrrrrr}
+\toprule
+Bar & High & Low & Close & Range & Z-score & Target & Shifted target\\
+\midrule
+10 & 104 & 99 & 102 & 5 & --- & 0 & 0\\
+11 & 103 & 97 & 100 & 7 & 0.707 & \(+0.2\) & 0\\
+12 & 105 & 98 & 104 & 8 & 0.707 & \(+0.2\) & \(+0.2\)\\
+13 & 104 & 96 & 103 & 9 & 0.707 & \(+0.2\) & \(+0.2\)\\
+14 & 103 & 98 & 101 & 9 & 0 & 0 & \(+0.2\)\\
+15 & 102 & 98 & 100 & 9 & 0 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+Bar \(10\) has a defined range, but its template needs two defined ranges. At bar \(11\) the formula asks to go long. The order is executed at the close of bar \(12\), so the rise from \(100\) to \(104\) does not enter its trading P\&L.
+
+\paragraph{Running illustration, one day's P\&L.} Treat the six displayed bars as one illustrative day with no rollover. With the settings of Table~\ref{tab:contract}, the first active close is \(104\) and \(\operatorname{round}(10^9/(104\cdot100{,}000\cdot0.285))=337\). The long target holds \(\operatorname{round}(0.2\cdot337)=67\) contracts. The exit requested at bar \(14\) fills at the close of bar \(15\). The gross P\&L is \(67\cdot100{,}000(100-104)=-26{,}800{,}000\) VND. Entry and exit cost \(2\cdot67\cdot6{,}000=804{,}000\) VND, so the day ends at \(972{,}396{,}000\) VND with a daily return of \(-0.027604\). The trade loses money despite the rising range that triggered it.
+
+As a separate counterfactual within this illustration, replace bar \(13\)'s low by \(58\) while leaving its close unchanged. At that bar the held position is still \(67\) contracts long. Equity at the opening of the interval is \(999{,}598{,}000\) VND after the entry fee; the adverse move from \(104\) to \(58\) takes it to \(691{,}398{,}000\) VND before rollover. This breaches \(10^9(0.20/0.285)\approx701{,}754{,}386\) VND. The engine would flatten the position and freeze equity at that threshold.
+
+\subsection{Equal-weight combination}
+
+\begin{definition}[Alpha set and portfolio target]
+An alpha set contains the formulas selected together on validation. The portfolio target is the average of their target positions at each bar.
+\end{definition}
+
+For the top \(k\) formulas, with \(k=5\) when five are available, the order of calculations is
+\begin{equation}
+u_t^{\rm set}=\frac1k\sum_{j=1}^{k}u_t^{(j)},\qquad
+\tilde u_{t+1}^{\rm set}=u_t^{\rm set}.
+\label{eq:equal-weight}
+\end{equation}
+The engine sizes and trades the combined target once. Offsetting targets therefore cancel before rounding and before fees are assessed. If there are no formulas to trade, the evaluation returns are all zero.
+
+\paragraph{Illustration.} If the five targets on a bar are \(+0.2,+0.2,-0.2,0,0\), their mean is \(+0.04\). For the illustrative base of \(337\) contracts that target corresponds to \(13\) long contracts after rounding at the next close. A flat next target would reduce the holding by \(13\) contracts when executed.
+
+
+\section{Monte Carlo Tree Search}
+\label{sec:math-mcts}
+
+\begin{definition}[Search state, action and completion]
+A search state records the partly filled formula tree and its template parameters. An action fills the next unresolved item with one admissible choice. A completion is a state with every input, operator window and template parameter specified.
+\end{definition}
+
+The next unresolved item is found by visiting a parent before its children and proceeding through the branches in order. A rolling node with a missing window is handled before visiting its data children. For the running blueprint, fixing an extrema window, choosing a price field, and setting a template threshold are different actions. Let \(\mathcal A(s)\) be the admissible actions at state \(s\) and \(s\oplus a\) the state obtained by applying \(a\). Each search session starts with a root state \(s_0\).
+\begin{equation}
+s_{\rm child}=s\oplus a,\qquad a\in\mathcal A(s).
+\label{eq:mcts-state}
+\end{equation}
+States in the search tree are partial decisions. The tree therefore records how a formula was completed as well as which formulas have been scored.
+
+\begin{definition}[Selection, expansion, rollout and backpropagation]
+Selection follows already explored branches using their stored scores. Expansion adds a new branch by taking one untried action. A rollout completes the remaining decisions by sampling admissible actions. Backpropagation updates the visit count and the best reward on the selected and expanded path.
+\end{definition}
+
+For a parent visited \(N\) times and a child \(i\) visited \(n_i>0\) times, the conventional upper confidence bounds applied to trees (UCT) rule combines the average reward \(\bar R_i\) with an exploration term. The variant used here stores the greatest reward \(M_i\) seen on visits to the child. It uses the risk-seeking idea of RiskMiner, in which a strong completion can justify additional search below a branch \cite{kocsis2006,browne2012,ren2024}.
+\begin{align}
+U_i^{\rm mean} &= \bar R_i+c\sqrt{\frac{\log N}{n_i}},\label{eq:uct-mean}\\
+U_i^{\rm max} &=
+ \begin{cases}
+ M_i+1.414\sqrt{\log(N)/n_i},&n_i>0,\\
+ 10^9,&n_i=0 .
+ \end{cases} \label{eq:uct-max}\\
+n_v^{\rm new}&=n_v+1,\qquad
+ M_v^{\rm new}=\max(M_v,R)\qquad(v\text{ on the visited path}).
+\label{eq:backprop}
+\end{align}
+Here \(\log\) is the natural logarithm, \(c\) is the exploration constant in the mean-based rule, and \(R\) is the new rollout reward. The unvisited-child priority gives such children precedence, and equal selection scores keep the first child in iteration order. At a node with untried actions, expansion samples one uniformly from the untried list. The rollout samples uniformly from the legal choices at each remaining decision. A node starts with zero visits and maximum reward \(-\infty\). An iteration updates the nodes actually visited in the search tree. Intermediate rollout states are used to obtain a completion and need not be stored.
+
+\paragraph{Illustration.} Suppose a parent has four visits and two children with two visits each. One branch has rewards \(0.10,0.80\) and the other \(0.55,0.55\). The exploration bonuses are both \(1.414\sqrt{\log(4)/2}\approx1.177\). The mean term favours the second child, with \(0.55>0.45\); the max term favours the first, with \(0.80>0.55\). A further rollout with reward \(0.65\) from the first child raises its visits to three and leaves its maximum at \(0.80\).
+
+\subsection{The scoring reward}
+
+\begin{definition}[Reward]
+The reward is the scalar score used to order candidate strategies during search. The frozen \code{sharpe} mode gives credit for risk-adjusted trading performance and for association with the next-bar return.
+\end{definition}
+
+Write \(\mathrm{SR}\) for the backtest's annualised Sharpe ratio after costs (Section~\ref{sec:math-performance}) and \(N_{\rm trade}\) for its position-change count. Write \(a^{\rm IC}=Z(a;h)\) for NORMALIZED and \(a^{\rm IC}=a\) for the other templates. The IC term uses the signal before applying the trade direction, and takes its absolute value. For each successfully evaluated direction,
+\begin{align}
+S_{\rm Sharpe}&=
+ \begin{cases}
+ \operatorname{clip}(\mathrm{SR}/3,0,1),&N_{\rm trade}\ge15,\\
+ 0,&N_{\rm trade}<15,
+ \end{cases} \label{eq:reward-sharpe}\\
+S_{\rm IC}&=\min\bigl(1,|\operatorname{IC}(a^{\rm IC})|/0.15\bigr),\\
+R&=0.6 S_{\rm Sharpe}+0.4 S_{\rm IC}.
+\label{eq:reward}
+\end{align}
+The trade-count setting is \code{MIN\_TRADES}. An undefined Sharpe is treated as zero for scoring. Training keeps the best reward across the two directions that evaluate successfully. Failed candidates receive \(-10\), for example when an expression passes the dimension rules but a rolling operator receives a scalar. The frozen study configurations use no position-correlation penalty. Validation applies the same reward to the candidate with its direction and template parameters already fixed on training.
+
+\paragraph{Illustration.} For a toy candidate with a Sharpe ratio of \(1.5\), an IC of \(-0.075\) and a trade count that meets the minimum, the Sharpe and IC components each equal \(0.5\), giving \(R=0.50\). If its trade count falls below the minimum with the IC held fixed, its reward becomes \(0.20\). The components reward different properties of the formula, and the absolute IC permits a formula with a negative rank association to receive credit.
+
+\section{Performance Measures}
+\label{sec:math-performance}
+
+\subsection{Reward per unit of risk}
+
+\begin{definition}[Sharpe ratio and annualised volatility]
+The Sharpe ratio used here is the average daily account return divided by its standard deviation, converted to an annual scale. The mean uses the account returns as defined, with no risk-free rate subtracted. Volatility measures typical variation around the mean irrespective of its sign.
+\end{definition}
+
+Given \(n\) daily returns, let \(\bar x\), \(s_0\) and \(s_1\) denote the mean and the standard deviations with degrees-of-freedom settings zero and one. For an annualisation factor based on 252 trading days,
+\begin{align}
+\bar x &= \frac1n\sum_{j=1}^{n}x_j,\label{eq:mean-daily}\\
+s_0 &= \sqrt{\frac1n\sum_{j=1}^{n}(x_j-\bar x)^2},&
+s_1 &= \sqrt{\frac1{n-1}\sum_{j=1}^{n}(x_j-\bar x)^2},\\
+\widehat{\mathrm{SR}} &=\sqrt{252}\,\frac{\bar x}{s_0},&
+\sigma_{\rm ann}&=\sqrt{252}\,s_1 .
+\label{eq:sharpe-ann}
+\end{align}
+The backtest metric returns zero for Sharpe when there are fewer than two daily returns or the series is constant. The walk-forward summary drops missing returns and reports an undefined Sharpe in these cases. Backtest volatility uses \(s_1\) on the same additive return series and is zero when the series has at most one observation. The walk-forward summary calculates Sharpe once from the chronological series of daily returns concatenated across windows. For its descriptive mean across repeated runs, it averages the daily returns across seeds first, then applies the Sharpe formula.
+
+\begin{definition}[Sortino ratio]
+The Sortino ratio divides mean return by the typical size of the downside relative to a zero target return. Positive days contribute zero to the squared downside average, and all days count in its denominator.
+\end{definition}
+
+\begin{align}
+s_- &= \sqrt{\frac1n\sum_{j=1}^{n}\min(0,x_j)^2},\\
+\mathrm{Sortino}&=\sqrt{252}\,\frac{\bar x}{s_-}
+    \qquad(n>1,\ s_->0).
+\label{eq:sortino}
+\end{align}
+The routine returns positive infinity for a positive mean with zero downside and more than one day. It returns zero if the downside vanishes with a nonpositive mean or if there is at most one day.
+
+\paragraph{Illustration.} For four daily returns \(0,0.010,-0.005,0.015\), the mean is \(0.005\) and the squared deviations sum to \(0.00025\). Then \(s_0\approx0.007906\), \(s_1\approx0.009129\), and \(s_-=0.0025\). The annualised Sharpe is about \(10.04\), volatility \(0.1449\) and Sortino \(31.75\). The very short series is used to demonstrate the denominators.
+
+\subsection{Peak losses and calendar growth}
+
+\begin{definition}[Drawdown and annualised growth]
+Drawdown is the percentage by which an account lies below its largest equity observed so far. Compound annual growth rate (CAGR) translates the ratio of final to initial equity into a constant annual growth rate over the elapsed calendar time.
+\end{definition}
+
+Let \(P_j\) be the maximum end-of-day equity through day \(j\), \(E_{\rm end}\) the final equity and \(\Delta_{\rm cal}\) the elapsed time between the first and last usable bars in calendar days. The peak starts at the first observed end-of-day equity. The maximum drawdown metric reports a signed percentage.
+\begin{align}
+P_j&=\max_{1\le i\le j}D_i,\qquad
+       \delta_j=\frac{D_j-P_j}{P_j},\\
+\mathrm{MDD}_{\%}&=100\,\min_j\delta_j,\label{eq:drawdown}\\
+Y_{\rm cal}&=\frac{\max(\Delta_{\rm cal},1)}{365.25},\\
+\mathrm{CAGR}&=\left(\frac{E_{\rm end}}{E_0}\right)^{1/Y_{\rm cal}}-1
+                 \qquad(E_{\rm end}>0).
+\label{eq:cagr}
+\end{align}
+An empty equity series has undefined maximum drawdown. For CAGR the routine returns zero when there are no observations or final equity is nonpositive. The reported percentage multiplies the growth rate by 100. This calculation uses the elapsed calendar span including dates with no trading. Its purpose is to express endpoint growth at a common annual rate. The daily returns used for Sharpe and for the equity accumulation in \eqref{eq:additive-equity} still use the fixed-capital denominator.
+
+\paragraph{Illustration.} With the four illustrative returns above the normalised equities are \(1,1.010,1.005,1.020\). The deepest loss from a prior peak is \(100(-0.005/1.010)\approx-0.495\%\). If a separate toy account grew from \(100\) to \(121\) currency units over exactly two calendar years as measured by the code, its CAGR would be \(\sqrt{1.21}-1=0.10\), or \(10\%\).
+
+\subsection{Uncertainty in Sharpe estimates}
+
+\begin{definition}[Standard error and paired difference]
+A standard error describes how much an estimate would vary across repeated samples generated under the same assumptions. The paired Sharpe difference is the difference of two Sharpe estimates computed on the same dates.
+\end{definition}
+
+Lo \cite{lo2002} derives Sharpe sampling uncertainty and explains the role of serial dependence, meaning dependence between returns at different dates. With independent normal daily returns, the large-sample variance of a daily Sharpe estimate \(\hat s\) is approximately \((1+s^2/2)/n\), where \(s\) is the underlying daily Sharpe. For a small daily \(s\), annualising this standard error gives the planning approximation
+\begin{align}
+\mathrm{SE}(\hat s)&\approx\sqrt{\frac{1+s^2/2}{n}},\\
+\mathrm{SE}(\sqrt{252}\,\hat s)&\approx \sqrt{\frac{252}{n}}
+                              \approx \frac1{\sqrt T},
+                \qquad T=\frac{n}{252}.
+\label{eq:sr-standard-error}
+\end{align}
+Here \(T\) measures years of trading observations. The approximation treats the data as independent for planning. A dependence-aware comparison is used for the intervals on the realised series.
+
+Let \(\hat S_1,\hat S_2\) be annualised estimates on the same dates. Their difference and sampling variance obey
+\begin{align}
+\widehat\Delta &= \hat S_1-\hat S_2,\label{eq:delta-sharpe}\\
+\mathrm{Var}(\widehat\Delta) &=
+  \mathrm{Var}(\hat S_1)+\mathrm{Var}(\hat S_2)
+        -2\,\mathrm{Cov}(\hat S_1,\hat S_2),\label{eq:variance-paired}\\
+\mathrm{SE}(\widehat\Delta)&\approx\sqrt{\frac{2(1-\rho)}{T}}
+              \quad\text{for planning under small daily Sharpes}.
+\label{eq:power-paired}
+\end{align}
+In the last line \(\rho\) is the Pearson correlation between contemporaneous daily returns. When daily Sharpes are small and day pairs are independent, the estimation error is dominated by the two sample means, whose covariance depends on \(\rho\). Similar returns then yield a more precise difference than unrelated returns of the same sample length. The full problem also depends on the estimated standard deviations and time dependence. Ledoit and Wolf \cite{ledoit2008} give a robust framework for inference on Sharpe differences. Section~\ref{sec:math-stats} describes the paired resampling interval used here.
+
+\paragraph{Illustration.} Over an illustrative four years of observations, the small-Sharpe planning rule gives an approximate standard error of \(1/\sqrt4=0.50\) for one strategy. For two strategies with \(\rho=0.5\), \eqref{eq:power-paired} gives \(0.50\) for the difference. If \(\rho=0\), it gives about \(0.707\). This calculation concerns a difference estimated on common dates.
+
+\section{Statistical Tests}
+\label{sec:math-stats}
+
+\subsection{Tests for recovery counts}
+
+\begin{definition}[Hypergeometric distribution and Fisher's exact test]
+A hypergeometric random variable counts how many marked objects occur in a draw of fixed size without replacement. Fisher's exact test uses this distribution to compare recovery counts after conditioning on the two group sizes and the total number of recoveries.
+\end{definition}
+
+Let \(n_1,n_2\) be the numbers of runs, \(n=n_1+n_2\), \(m\) the total near recoveries, and \(x\) the recoveries observed in the first group. Under equal recovery probabilities with the usual independent-run model, conditioning on \(m\) makes all allocations of \(m\) successes to the \(n\) run labels equally likely. Write \(\binom ab\) for the number of ways to choose \(b\) of \(a\) objects, and \(\mathcal H\) for the feasible counts.
+\begin{align}
+\mathcal H&=\{\max(0,m-n_2),\ldots,\min(n_1,m)\},\\
+h(k)&=\Pr(X=k\mid n_1,n_2,m)=
+   \frac{\binom{n_1}{k}\binom{n_2}{m-k}}{\binom{n}{m}},
+                  \qquad k\in\mathcal H,\label{eq:hypergeom}\\
+p_{\rm greater}&=\sum_{\substack{k\in\mathcal H\\ k\ge x}} h(k),
+\label{eq:fisher-greater}\\
+p_{\rm two}&=\sum_{\substack{k\in\mathcal H\\ h(k)\le h(x)}}h(k).
+\label{eq:fisher-two}
+\end{align}
+The greater alternative assesses whether the first configuration or signal level recovers more often. The two-sided rule used by the implementation sums tables no more probable than the observed table under the null. Doubling one tail can give a different answer when the distribution is asymmetric. Empty groups give undefined p-values. The tests compare the marginal counts. The same generated paths are used across search configurations, and the same baseline runs can appear in tests for different formulas. Holm's procedure addresses dependence among valid p-values across the test family.
+
+\paragraph{Illustration.} Suppose one configuration has two recoveries in three runs and another has none in three. Of the \(\binom{6}{2}=15\) allocations of two successes, three put both in the first group, nine split them, and three put both in the second. The greater p-value is \(3/15=0.20\) and the two-sided value is \(6/15=0.40\). Such a small experiment can display a large difference in proportions while yielding limited evidence.
+
+\begin{definition}[Wilson score interval]
+A confidence interval (CI) for a recovery probability describes sampling uncertainty in the observed proportion. The Wilson score interval inverts a test for a binomial proportion and remains within the probability scale.
+\end{definition}
+
+For \(x\) recoveries in \(n>0\) runs, let \(\hat p=x/n\) and let \(z\) be the reference quantile, with \(z=1.96\) for the default 95\% interval.
+\begin{align}
+D&=1+z^2/n,\qquad c_W=\frac{\hat p+z^2/(2n)}{D},\\
+h_W&=\frac{z}{D}\sqrt{\frac{\hat p(1-\hat p)}{n}+\frac{z^2}{4n^2}},\\
+I_W&=[\max(0,c_W-h_W),\,\min(1,c_W+h_W)].
+\label{eq:wilson}
+\end{align}
+For zero runs the bounds are undefined. The interval concerns one cell's recovery probability under its binomial model. Fisher's test addresses the difference between two cells.
+
+\paragraph{Illustration.} With two successes in three toy runs, \(\hat p=2/3\). Substitution gives \(D\approx2.281\), \(c_W\approx0.573\) and \(h_W\approx0.365\). The interval is approximately \([0.208,0.939]\).
+
+\begin{definition}[Holm's step-down correction]
+A family of tests is a set of decisions interpreted jointly. Holm's procedure controls the probability of at least one false rejection in that family, using the ordered individual p-values \cite{holm1979}.
+\end{definition}
+
+For \(m\) tests with ordered p-values \(p_{(1)}\le\cdots\le p_{(m)}\), compare \(p_{(i)}\) with \(\alpha/(m-i+1)\) until the first failure to reject. In adjusted p-value form the calculation is
+\begin{equation}
+p^{\rm adj}_{(i)}=\min\!\left(1,\max_{1\le j\le i}(m-j+1)p_{(j)}\right).
+\label{eq:holm}
+\end{equation}
+The running maximum keeps later adjusted values from dropping below earlier ones. The implementation returns them in the original test order. The familywise control does not require independent p-values when the individual tests are valid.
+
+\paragraph{Illustration.} For three illustrative p-values \(0.01,0.02,0.25\) in sorted order, the products are \(0.03,0.04,0.25\). Their running maxima are the same here. With a \(5\%\) family level the first two tests reject and the third does not.
+
+\subsection{Ranking the real pipeline among placebo runs}
+
+\begin{definition}[Permutation test and placebo]
+A permutation rearranges observed items. A placebo run repeats the entire discovery procedure on data rearranged to represent a specified null, so that search and model selection operate in each replicate.
+\end{definition}
+
+The reference statistic in this thesis is the annualised walk-forward Sharpe. Write \(\mathrm{SR}^{\rm real}\) for the statistic from the designated real run and \(\mathrm{SR}^{\rm placebo}_k\) for each of the \(K\) placebo statistics with defined Sharpe.
+\begin{equation}
+p=\frac{1+\#\{k:\mathrm{SR}^{\rm placebo}_k
+                   \ge\mathrm{SR}^{\rm real}\}}{K+1}.
+\label{eq:pvalue}
+\end{equation}
+The observed run occupies one of the \(K+1\) positions, giving the \(+1\) in both numerator and denominator. Under exchangeability, meaning the statistics can be interchanged under the null without changing their joint law, the no-tie rank is uniform. Counting ties as exceedances is conservative in that setting. The correction avoids reporting a zero p-value when a finite placebo sample shows no exceedances. The interpretation here is tied to the segment-wise bar-shuffle construction and the window dependence described in Sections~\ref{sec:math-plant} and~\ref{sec:placebo} \cite{aronson2006,masters2020}. The summary leaves the p-value undefined when the designated real series or its Sharpe is unavailable.
+
+\paragraph{Illustration.} Suppose four toy placebo statistics are \(-0.30,0.10,0.40,0.40\) and the observed value is \(0.40\). The two ties count, giving \((1+2)/(4+1)=0.60\). A real statistic larger than all four would have p-value \(1/5\) with this small number of replicates.
+
+\subsection{Paired stationary bootstrap}
+
+\begin{definition}[Bootstrap and stationary blocks]
+A bootstrap constructs repeated samples from the observed series to assess the stability of an estimate. A stationary bootstrap samples contiguous blocks of random length, wrapping at the end of the series. Here a sampled index supplies both strategies' returns for that day.
+\end{definition}
+
+Building on block resampling for stationary observations \cite{kunsch1989}, the stationary bootstrap uses a constant probability of starting a new block \cite{politis1994}. Write \(L_b=10\) for the mean block length, \(p_b=1/L_b\) for the restart probability, and \(B_b\) for a block length before truncating the last block to fit the sample.
+\begin{align}
+\Pr(B_b=k)&=p_b(1-p_b)^{k-1},\quad k=1,2,\ldots,
+    & \mathbb E[B_b]&=1/p_b.
+    \label{eq:block-length}
+\end{align}
+The first index is uniform on \(\{1,\ldots,n\}\). At each subsequent step, independently choose a new uniform starting index with probability \(p_b\), or take the next index modulo \(n\) with probability \(1-p_b\). For the same vector \(I^{(b)}\) of sampled indices on both sides, the code evaluates
+\begin{align}
+\widehat\Delta^{(b)}&=
+   \widehat{\mathrm{SR}}(x_{I^{(b)}})
+      -\widehat{\mathrm{SR}}(y_{I^{(b)}}),\\
+I_{\Delta,0.95}&=
+   [\,Q_{0.025}(\widehat\Delta^{(b)}),\,
+        Q_{0.975}(\widehat\Delta^{(b)})\,].
+\label{eq:bootstrap-percentile}
+\end{align}
+The functions \(Q\) give empirical quantiles of the retained differences. Resamples for which a Sharpe is undefined are dropped. The use of common indices keeps the contemporaneous co-movement, and contiguous blocks retain some of the time dependence. The interval is the percentile interval of the differences themselves. The reported return correlation is the Pearson coefficient on the aligned original dates.
+
+\paragraph{Illustration.} In a four-day toy sample, suppose the first block starts at day 3 and the next two steps continue it. The selected indices are \(3,4,1\). If the last step restarts at day 2, the full resample is \(3,4,1,2\) for \emph{both} strategies. This particular draw preserves all four observations and hence the two Sharpe estimates. A restart at day 1 would repeat day 1 and omit day 2, generally changing the difference.
+
+\ifdsr
+\subsection{Probabilistic and Deflated Sharpe Ratios}
+
+\begin{definition}[Probabilistic Sharpe Ratio]
+The Probabilistic Sharpe Ratio (PSR) expresses how far a measured Sharpe ratio lies above a benchmark, using a normal approximation adjusted for the asymmetry and tail shape of the daily returns. Skewness measures asymmetry. Raw kurtosis is a standardised fourth moment, equal to three for a normal distribution.
+\end{definition}
+
+The implementation uses daily Sharpe \(s=\bar x/s_0\), removes missing daily returns and uses the moment skewness \(\gamma_3\) and raw kurtosis \(\gamma_4\) with their default moment denominators. For \(m_k=n^{-1}\sum_{j=1}^n (x_j-\bar x)^k\) and a daily benchmark \(s_\star\),
+\begin{align}
+\gamma_3&=\frac{m_3}{m_2^{3/2}},&
+\gamma_4&=\frac{m_4}{m_2^2},\\
+A_s&=1-\gamma_3s+\frac{\gamma_4-1}{4}s^2,\\
+\mathrm{PSR}(s_\star)&=
+ \Phi\!\left(\frac{(s-s_\star)\sqrt{n-1}}{\sqrt{A_s}}\right).
+\label{eq:psr}
+\end{align}
+Here \(\Phi\) is the standard normal cumulative distribution function, the probability that a standard normal observation lies below its argument. The routine returns NaN for a flat or too-short return series or for \(A_s\le0\). This is a sampling approximation of the type discussed by Bailey and L\'opez de Prado \cite{bailey2014}.
+
+\begin{definition}[Deflated Sharpe Ratio]
+The Deflated Sharpe Ratio (DSR) uses the expected best null Sharpe across a set of trials as the benchmark in the PSR. A trial in this supplement is one real series for a configuration and seed.
+\end{definition}
+
+Let \(N\) be the number of defined daily trial Sharpes and \(s_{\rm trial}\) their sample standard deviation with denominator \(N-1\). Write \(\gamma_{\rm E}\) for the Euler--Mascheroni constant, \(e\) for the base of natural logarithms and \(\Phi^{-1}\) for the standard normal quantile.
+\begin{align}
+s_\star &\approx s_{\rm trial}\left[
+  (1-\gamma_{\rm E})\Phi^{-1}(1-1/N)
+        +\gamma_{\rm E}\Phi^{-1}(1-1/(Ne))\right],\qquad N\ge2,
+\label{eq:expected-max-sharpe}\\
+\mathrm{DSR}&=\mathrm{PSR}(s_\star).
+\label{eq:dsr}
+\end{align}
+This expected-maximum approximation centres the null Sharpe distribution at zero. With fewer than two defined trial Sharpes the benchmark routine returns zero. The calculation keeps both the benchmark and the individual Sharpe in daily units, although a reported annual equivalent can be formed by multiplying by \(\sqrt{252}\). Shared data, formulas and search mechanisms can make the trials dependent, so the benchmark based on the trial count is an approximation.
+
+\paragraph{Illustration.} Four illustrative returns \(-0.01,0,0.01,0.02\) have daily Sharpe \(1/\sqrt5\), skewness zero and kurtosis \(1.64\). Thus \(A_s=1.032\) and the PSR against zero is \(\Phi(\sqrt{0.6/1.032})\approx0.777\). If the only two toy trial Sharpes used to set the benchmark are \(-0.10\) and \(0.10\), their sample deviation is \(\sqrt{0.02}\). The first quantile in \eqref{eq:expected-max-sharpe} is zero and the second is about \(0.90\), giving a benchmark of about \(0.073\) in daily units and a DSR of about \(0.738\) for the four illustrative returns.
+\fi
+
+\section{The Planted-Signal Model}
+\label{sec:math-plant}
+
+\subsection{Construction of the shuffled controls}
+
+\begin{definition}[Bar record]
+The bar record used for resampling contains the close-to-close return, volume and intrabar shape. The shape is represented by the open, high and low relative to that bar's close.
+\end{definition}
+
+Let \(B_t\) be the original record and let \(\pi\) be a permutation assigning those records to the original time grid. In the walk-forward placebo, the training, validation and evaluation segments are permuted separately, with the initial placeholder record fixed. In the planted construction, there are two shuffle segments, the search history (training and validation together) and evaluation. The volume and shape of a record travel with its return.
+\begin{align}
+B_t&=\left(r_t,V_t,\frac{O_t}{C_t},\frac{H_t}{C_t},\frac{L_t}{C_t}\right),
+                                      \qquad r_1=0,\\
+\varepsilon_t&=r_{\pi(t)},&
+C_t^\pi&=C_1\prod_{j=2}^{t}(1+\varepsilon_j),\label{eq:placebo-close}\\
+(O_t^\pi,H_t^\pi,L_t^\pi)&=
+    C_t^\pi\left(\frac{O_{\pi(t)}}{C_{\pi(t)}},
+        \frac{H_{\pi(t)}}{C_{\pi(t)}},\frac{L_{\pi(t)}}{C_{\pi(t)}}\right),
+      & V_t^\pi&=V_{\pi(t)}.
+\label{eq:placebo-bars}
+\end{align}
+The prices are rebuilt continuously across segment boundaries. The shuffle preserves the collection of records in each segment. It breaks the original temporal ordering of returns and removes the historical clustering of return magnitudes and volumes. Sampling without replacement retains a fixed collection of observations within a segment, and rolling histories are recalculated on the new price path.
+
+\paragraph{Illustration.} Starting at a close of \(100\), suppose the next three illustrative returns are \(0.02,-0.01,0.03\). Reassign them in the order \(-0.01,0.03,0.02\); the reconstructed closes are \(99,101.97,104.0094\). If the first moved record has a high-to-close ratio of \(1.01\) and volume \(8\), the rebuilt high for the close of \(99\) is \(99.99\) with volume \(8\). The closing endpoint for that three-return segment is the same because multiplication commutes, while its path and rolling features have changed.
+
+\subsection{Signal injection and calibration}
+
+\begin{definition}[Planted signal and calibration]
+A planted signal is a known formula whose value is used to construct a predictable component of a synthetic return. Calibration selects the strength of that component so its average rank association with next-bar returns is close to a specified target.
+\end{definition}
+
+For a fixed raw expression \(A\), use the reconstructed prices and volumes up to bar \(t\) to compute \(s_t=Z_t(A;10)\). Let \(\sigma_{\varepsilon,t+1}\) be the sample standard deviation of the placebo returns in the segment containing bar \(t+1\), with the first zero placeholder excluded from the search-segment estimate. The planting recursion starts at the original first close.
+\begin{align}
+s_t^\circ &=\begin{cases}s_t,&s_t\text{ is defined},\\0,&s_t=\mathrm{NaN},\end{cases}\\
+r^{A}_{t+1} &=\varepsilon_{t+1}+\beta\,\sigma_{\varepsilon,t+1}\,s_t^\circ,
+                       \qquad \beta\ge0, \label{eq:plant}\\
+C^A_{t+1}&=C^A_t(1+r^{A}_{t+1}).
+\label{eq:plant-close}
+\end{align}
+Missing signals are treated as zero for injection and excluded from the aligned IC sample. The nonnegative coefficient scales a component meant to raise the IC in the original signal direction, with \(\beta=0\) retaining the unmodified placebo. Each bar's shape and volume are supplied by the permuted record, and the injected return updates the close from which later shapes are reconstructed. The predictor therefore depends on previously reconstructed bars, and the return it predicts is generated only after the predictor has been computed.
+
+For a target \(I_\star>0\), let \(I_j(\beta)\) be the realised Spearman IC on the search history of calibration permutation \(j\). The implementation searches for a small absolute gap
+\begin{equation}
+g(\beta)=\frac{1}{20}\sum_{j=1}^{20} I_j(\beta)-I_\star .
+\label{eq:calibration-gap}
+\end{equation}
+The twenty calibration permutations use seeds separate from the benchmark runs. Starting from a positive trial coefficient, the code doubles it to bracket the target, then repeatedly bisects the bracket, updating the side indicated by the sign of the gap and keeping the closest tested coefficient. For a positive target, the routine can retain zero if the starting gap is at least minus the specified tolerance of \(0.002\). The fitted coefficient targets the average across permutations, and any single run can have a different realised IC. Using a common coefficient for a formula and target avoids tuning each replicate to offset its own random correlation. A target of zero sets \(\beta=0\) directly. The same coefficient is used on the search and evaluation segments of each benchmark path, with their own noise scales.
+
+\paragraph{Illustration.} In a toy path at a close of \(100\), let the next placebo return be \(0.004\), the segment's noise scale \(0.01\), the coefficient \(0.20\) and the current standardised signal \(-0.5\). The injected component is \(-0.001\), giving a return of \(0.003\) and a next close of \(100.30\). If the signal on the following bar is missing and the next placebo return is \(-0.002\), the next close is \(100.30(0.998)=100.0994\). If a toy calibration brackets a target between coefficients \(0.10\) and \(0.30\), it next tests \(0.20\). A mean IC below the target at that midpoint moves the lower bound to \(0.20\).
+
+\begin{definition}[Near recovery]
+A run has a near recovery when at least one validation-selected formula produces approximately the same ordering of search bars as the planted raw expression, allowing for a reversal of sign.
+\end{definition}
+
+For selected raw series \(a^{(j)}\), compare on jointly valid bars in the search segment:
+\begin{equation}
+\mathrm{Near}(A)=\mathbf 1_{\left\{\max_{j\le k}
+                    |\rho_S(a^{(j)},A)|\ge0.7\right\}},
+                    \qquad k\le5.
+\label{eq:near-recovery}
+\end{equation}
+An empty selection gives no recovery. Pairs with insufficient overlap (fewer than twenty bars) or a constant series give a similarity score of zero. The positive control is thus about recovering a signal shape that enters the next return. A target made at \(t\) fills at the close of \(t+1\), so its first exposed price interval ends at \(t+2\). Similarity to \(A\) and trading profitability consequently evaluate different properties of the benchmark.
+
+\section{Hidden Markov Models}
+\label{sec:math-hmm}
+
+\begin{definition}[Gaussian hidden Markov model]
+A hidden Markov model (HMM) describes a sequence whose unobserved state changes over time and affects the distribution of the observed data. A Gaussian HMM uses a normal distribution of observations conditional on each state.
+\end{definition}
+
+A state can describe a group of observations with similar statistical behaviour. Let \(S_t\in\{1,\ldots,K_h\}\) be the hidden state, \(p_{ij}\) the probability of moving from state \(i\) to state \(j\), \(\pi_j\) its initial probability, and \(Y_t\) the observed feature vector. The Markov assumption conditions the next state on the current state. Emissions, meaning the observations generated by a state, are conditionally independent given the states.
+\begin{align}
+\Pr(S_t=j\mid S_{t-1}=i)&=p_{ij},
+                &\sum_{j=1}^{K_h}p_{ij}&=1,\\
+Y_t\mid S_t=j&\sim\mathcal N(\mu_j,\Sigma_j),
+                &\Pr(S_1=j)&=\pi_j.
+\end{align}
+Hamilton \cite{hamilton1989} used latent Markov regimes to describe changing behaviour in an economic time series. Rabiner \cite{rabiner1989} describes algorithms for evaluating and fitting HMMs. In the development code, the Gaussian fit uses standardised return, rolling volatility and relative volume features and a diagonal covariance matrix. A diagonal matrix makes the within-state covariance between different features zero.
+
+\begin{definition}[Forward recursion and Baum--Welch fitting]
+The forward algorithm propagates the joint density of observations seen so far and the current state. Baum--Welch fits model parameters by using the posterior state and transition probabilities as weights to update those parameters.
+\end{definition}
+
+Write \(f_j(y)\) for the Gaussian density in state \(j\) and \(\alpha_t(j)\) for the forward quantity. Conditioning on the preceding state gives
+\begin{align}
+\alpha_1(j)&=\pi_j f_j(Y_1),\\
+\alpha_t(j)&=f_j(Y_t)\sum_{i=1}^{K_h}\alpha_{t-1}(i)p_{ij},\\
+\mathcal L(Y_{1:n})&=\sum_{j=1}^{K_h}\alpha_n(j).
+\label{eq:hmm-forward}
+\end{align}
+A backward recursion supplies the information from later observations. The fitting algorithm alternates between estimating how much each state or transition contributes to the observations and updating the transition probabilities, means and variances from those weighted counts. The estimated regimes supply a way to describe risk in simulations. The earlier HMM simulation described in Appendix~\ref{app:history} plays no role in the results of Chapter~\ref{ch5}.
+
+\paragraph{Illustration.} For a toy two-state model let initial probabilities be \((0.6,0.4)\), transition rows \((0.8,0.2)\) and \((0.3,0.7)\), and state densities at the first observation \((0.4,0.2)\). The first forward vector is \((0.24,0.08)\). For densities \((0.1,0.5)\) at the second observation, the next vector is \((0.0216,0.052)\). If the third densities are \((0.5,0.1)\), it becomes \((0.01644,0.004072)\), giving joint observation density \(0.020512\). Each component sums over possible paths to its current state.
+
+
+\chapter{METHODOLOGY}
+\label{ch4}
 
 \section{Data and Market}
 \label{sec:data}
@@ -303,43 +1122,26 @@ Margin call & position flattened, equity frozen \\
 \end{tabular}
 \end{table}
 
-The backtest receives a series of target positions. The number of contracts is fixed from the initial capital and the first price, so that returns are comparable across strategies, and a daily return is the change in end-of-day equity divided by the initial capital. Annualisation follows one rule: the Sharpe ratio is the mean over the standard deviation of daily returns, multiplied by $\sqrt{252}$.
+Section~\ref{sec:math-prices} defines the account and execution rules, including the use of the first active execution close for contract sizing and the treatment of rollover. Each scoring segment starts with a fresh account. The metric used for training and the Sharpe calculated on the concatenated evaluation series use the two first-day accounting conventions described there. The annualisation and volatility conventions are given in Section~\ref{sec:math-performance}.
 
 \section{The Discovery System}
 \label{sec:system}
 
 \subsection{Grammar with Dimensions}
 
-A formula is a tree whose leaves are the fields \code{open}, \code{high}, \code{low}, \code{close}, \code{volume} or constants, and whose internal nodes are drawn from 19 operators: nine rolling time-series operators (\code{ts\_mean}, \code{ts\_sum}, \code{ts\_max}, \code{ts\_min}, \code{ts\_rank}, \code{ts\_zscore}, \code{ts\_argmax}, \code{ts\_argmin}, \code{ts\_corr}), six logical operators (\code{greater\_than}, \code{less\_than}, \code{equal}, \code{and\_}, \code{or\_}, \code{not\_}) and four arithmetic operators (\code{add}, \code{sub}, \code{mult}, \code{div}). Every node carries a dimension: price, volume, ratio or boolean. Rolling means, sums and extrema keep the dimension of their input; ranks, z-scores, arg-extrema and correlations return a ratio; \code{add} and \code{sub} require equal dimensions; \code{mult} requires one ratio factor; comparisons require equal dimensions and return a boolean. Formulas such as price plus volume are therefore never generated. The dimension of every open slot is inferred in both directions through the tree, so that each slot is offered only fields and operators that can still complete a valid formula within the depth limit of four. Each rolling operator has its own window, chosen by the search from $\{2, 3, 5, 10\}$ bars.
+The experiment uses the nineteen-operator grammar and the depth, window and typing rules of Section~\ref{sec:math-alphas}. The available data terminals are the five OHLCV fields. The search can also use constants under the conditions in the typing rules. The validation of a blueprint takes both directions of dimension propagation into account, so an input that admits no legal completion cannot be offered as a search action.
 
-\subsection{Position Templates}
+\subsection{Position Templates and Reward}
 
-The root dimension of a formula decides how it becomes a position in $\{-w, 0, +w\}$ with $w = 0.2$:
-\begin{itemize}
-  \item \textbf{NORMALIZED} (price or volume roots): the rolling z-score of the formula over a window in $\{2,3,5,7,10\}$ is compared with $\pm\theta$, $\theta \in \{0.5, 1.0, 1.5, 2.0, 2.5\}$;
-  \item \textbf{RATIO}: the formula is compared with an upper threshold in $\{60,\dots,80\}$ and a lower threshold in $\{20,\dots,40\}$;
-  \item \textbf{BOOLEAN}: long when true, short when false.
-\end{itemize}
-Each formula is tried in both directions and the better one is kept.
-
-\subsection{Reward}
-
-A candidate is scored on the training segment by
-\begin{equation}
-R = 0.6\, S_{\mathrm{sharpe}} + 0.4\, S_{\mathrm{IC}}, \qquad
-S_{\mathrm{sharpe}} = \mathrm{clip}\!\left(\frac{\mathrm{SR}}{3}, 0, 1\right), \qquad
-S_{\mathrm{IC}} = \min\!\left(1, \frac{|\mathrm{IC}|}{0.15}\right),
-\label{eq:reward}
-\end{equation}
-where SR is the annualised Sharpe ratio of the backtest after costs and IC is the Spearman correlation between the signal and the next-bar return (for NORMALIZED formulas, the z-scored signal that is actually traded). $S_{\mathrm{sharpe}} = 0$ when the candidate makes fewer than 15 trades. Formulas whose evaluation fails, typically because a rolling operator receives an expression of constants only, score $-10$. This reward was fixed before any thesis run.
+The three templates, their parameter grids and the two directions are defined in Section~\ref{sec:math-templates}. Equation~\eqref{eq:reward} gives the training reward in the frozen \code{sharpe} mode, with the same score used when re-ranking the shortlist on validation. The rolling z-score used for the NORMALIZED IC is computed before slicing the scoring span when earlier bars are available. The reward and its settings were fixed before the thesis runs.
 
 \subsection{Monte Carlo Tree Search}
 
-MCTS completes the open slots of a blueprint one decision at a time: an operator, field or constant for a slot, a window for a rolling operator, or a template parameter. Selection uses UCT with the \emph{maximum} reward below a node in place of the mean, with exploration constant $c = 1.414$, following the risk-seeking idea of \cite{ren2024}. Evaluated formulas are cached. All randomness goes through one seeded generator, so that a seed, a dataset and a blueprint set determine the leaderboard exactly. Early stopping is disabled in the configurations compared, so each spends its full budget; the search phases of the full system run interleaved in blocks of 500 iterations per blueprint.
+The search completes blueprints by the four-step procedure of Section~\ref{sec:math-mcts}, using the maximum-reward selection rule in \eqref{eq:uct-max}. Evaluated formulas and template parameter choices are cached. A seeded generator determines the search actions, and the data and blueprint set determine the candidate scores. Early stopping is disabled in the comparisons, so each search spends its full iteration budget. The full system runs the blueprint searches interleaved in blocks of 500 iterations per blueprint within each phase.
 
 \subsection{Blueprints from the LLM}
 
-The LLM is \code{qwen3.5:4b}, run locally through Ollama with temperature 0.3, a context of 32,768 tokens and its reasoning (``thinking'') mode on; each request is limited to 16,384 generated tokens and retried up to twice with the next seed if cut off. The prompt describes the operators, the dimension rules and four structural ``shapes'' that may not be copied; it does not name the market or the instrument, to reduce leakage of remembered price history \cite{glasserman2023}. The LLM returns blueprints such as \code{sub(ts\_max(?), ts\_min(?))}, in which every \code{?} is an open slot for MCTS. A blueprint is accepted only if it compiles, passes the dimension check, has at least one slot, can be completed within the depth limit, and is not structurally identical to a prompt example or to another accepted blueprint. Rejected blueprints are returned to the LLM once, with the reasons, for correction.
+The LLM is \code{qwen3.5:4b}, run locally through Ollama with temperature 0.3, a context of 32,768 tokens and its reasoning (``thinking'') mode on. Each request is limited to 16,384 generated tokens and retried up to twice with the next seed if cut off. The prompt describes the operators, the dimension rules and four structural ``shapes'' that may not be copied. To reduce leakage of remembered price history, the prompt omits the market and instrument names \cite{glasserman2023}. The LLM returns blueprints such as \code{sub(ts\_max(?), ts\_min(?))}, illustrated through completion, execution and daily accounting in Section~\ref{sec:math-templates}. A blueprint is accepted only if it compiles, passes the dimension check, has at least one slot, can be completed within the depth limit, and is not structurally identical to a prompt example or to another accepted blueprint. Rejected blueprints are returned to the LLM once, with the reasons, for correction.
 
 The initial set of 20 blueprints was generated once (seed 2026) and frozen; it is listed in Appendix~\ref{app:blueprints}. It uses 16 of the 19 operators and admits about $2.2 \times 10^{14}$ completions, against about $1.9 \times 10^{41}$ formulas in the whole grammar at the same depth.
 
@@ -383,7 +1185,7 @@ The Ollama seed is fixed by the run and the MCTS seed, so a rerun produces the s
 
 \subsection{Selection and Combination}
 
-After the search, at most 100 distinct formulas with the best training rewards (each with its best template parameters) are re-scored on a separate validation segment, and the five best by validation reward form the strategy: their target positions are averaged with equal weights and traded on the evaluation segment. Rolling operators are computed on the continuous series, so the evaluation segment starts with a full history.
+After the search, at most 100 distinct formulas with the best training rewards (each with its template parameters and direction fixed on training) are re-scored on a separate validation segment. The five best by validation reward form the strategy, with validation ties retaining the training order. Their targets are averaged as in \eqref{eq:equal-weight} and traded on the evaluation segment. Rolling operators are computed using the continuous history, after which the target series is sliced to the traded segment. The simulator applies the execution shift within that segment.
 
 \section{Configurations Compared}
 \label{sec:configs}
@@ -424,44 +1226,40 @@ The procedure is run as if a researcher had applied it at seven successive dates
 \label{fig:wf}
 \end{figure}
 
-The data allow only coarse comparisons. The standard error of an annualised Sharpe ratio over 3.5 years is about $1/\sqrt{3.5} \approx 0.54$ \cite{lo2002}. For the difference of two Sharpe ratios estimated on the same 877 days, the variance of the difference depends on the correlation $\rho$ of the two daily return series \cite{ledoit2008}; with $\rho = 0.7$, a one-sided test at the 5\% level detects a difference of 0.68 with power 50\% and of 1.03 with power 80\%. These numbers were computed before the real run and set the expectations for RQ1: the walk-forward comparison is descriptive.
+The pre-run planning calculation used \eqref{eq:sr-standard-error} and \eqref{eq:power-paired}. Over 3.5 years the approximate standard error for a single annualised Sharpe ratio is \(1/\sqrt{3.5}\approx0.54\). On the common 877 daily observations, assuming return correlation \(\rho=0.7\), a one-sided test at the \(5\%\) level would have \(50\%\) power at a Sharpe difference of \(0.68\) and \(80\%\) power at \(1.03\). These numbers were computed before the real run and motivated treating the walk-forward comparison for RQ1 as descriptive.
 
 \section{Placebo Test (RQ2, Negative Control)}
 \label{sec:placebo}
 
-To learn what the procedure finds when there is nothing to find, the full walk-forward run of LLM + MCTS is repeated on $K = 19$ placebo datasets. In each placebo set and each window, bar returns are permuted separately within the training, validation and evaluation segments, each bar carrying its own volume and intrabar shape, and prices are rebuilt from the permuted returns; the permutation seed is a fixed function of the set and the window. Permutation destroys any dependence of the next return on the past while keeping the marginal distribution of returns, so in a placebo set no formula can predict returns. Because each placebo run repeats the entire procedure, including the LLM feedback round, the selection on validation and the combination of five formulas, the placebo distribution reflects the selection bias of these steps under this bar-shuffle null \cite{masters2020}. The null is specific: shuffling also removes volatility clustering and volume persistence, and each window of a placebo set receives its own shuffled history, whereas the real windows share one history. The placebo test is therefore a negative control for this null, not a model of every market without an edge.
+The full walk-forward run of LLM + MCTS is repeated on \(K=19\) placebo sets. For each set and each window, the data are reconstructed using the three-segment shuffle of Section~\ref{sec:math-plant}; a fixed function of the set and window determines the permutation seed. Because each run repeats the entire procedure, including the LLM feedback round, the selection on validation and the combination of five formulas, its Sharpe ratio reflects what can be selected under this null. The shuffle removes volatility clustering (persistence of large or small price movements) and volume persistence. Each placebo window receives its own shuffled history, whereas real windows share one history. This defines the scope of the negative control.
 
-The p-value compares the real run with MCTS seed 1, the seed used by every placebo set:
-\begin{equation}
-p = \frac{1 + \#\{k : \mathrm{SR}_k^{\mathrm{placebo}} \ge \mathrm{SR}^{\mathrm{real}}\}}{K + 1},
-\label{eq:pvalue}
-\end{equation}
-whose smallest attainable value with $K = 19$ is 0.05. The five-seed mean series is not used for the p-value, because averaging five portfolios lowers volatility and would favour the real run against single-seed placebo runs.
+The p-value in \eqref{eq:pvalue} compares the real run with MCTS seed 1 against the placebo sets, which all use the same MCTS seed. With all 19 placebo statistics defined, the smallest attainable p-value is \(0.05\). The five-seed mean series is reported descriptively because averaging five portfolios can reduce volatility and would change the comparison with the single-seed placebo.
 
 \section{Planted-Signal Benchmark (RQ1, RQ2, Positive Control)}
 \label{sec:planted}
 
-A known formula $A$ is planted in placebo returns with a controlled strength. Starting from permuted returns $\varepsilon$, returns are generated bar by bar:
-\begin{equation}
-r_{t+1} = \varepsilon_{t+1} + \beta\, \sigma_\varepsilon\, s_t, \qquad s_t = \mathrm{ts\_zscore}(A, 10)_t,
-\end{equation}
-where $s_t$ is computed on the prices rebuilt up to bar $t$. One $\beta \ge 0$ per strength is found by bisection so that the mean Spearman IC between $s_t$ and $r_{t+1}$ over 20 calibration permutations equals the target IC of 0, 0.05 or 0.1. IC 0 is a pure placebo and measures false discoveries. A signal computed at bar $t$ is executed at the close of bar $t+1$ (Section~\ref{sec:data}), so a strategy that trades $s_t$ earns $r_{t+2}$, not the return $r_{t+1}$ in which the signal is planted. The target IC is therefore an IC at the next bar, and the benchmark measures whether the procedure recovers the formula, not how much the formula would earn.
+The benchmark injects the next-bar component of \eqref{eq:plant} and calibrates the coefficient by \eqref{eq:calibration-gap} at target IC \(0\), \(0.05\) or \(0.1\). The zero level is a pure placebo and measures false discoveries. The designated search segment includes the training and validation bars for reconstruction and calibration. The fill timing in \eqref{eq:execution-shift} makes the benchmark a test of formula recovery, with the first exposed price interval coming after the interval in which the signal was planted.
 
 Four formulas were fixed before the blueprint set was generated, so that the choice could not follow the blueprints:
 \begin{itemize}
   \item A1 \code{ts\_corr(close, volume, 10)} and A2 \code{ts\_mean(close - open, 10)}: two classical signals (price--volume correlation and intraday momentum);
   \item A3 \code{ts\_argmin(volume, 10)} and A4 \code{ts\_argmax(ts\_zscore(volume, 10), 5)}: two unusual signals drawn at random from the grammar with one and two operators.
 \end{itemize}
-Every $A$ had to be stationary (ADF $p < 10^{-12}$) and rare: fewer than 1\% of 10,000 random formulas may have $|\rho_S| \ge 0.7$ with it (the observed shares were 0.21\%, 0.17\%, 0.30\% and 0.36\%), so that a near recovery by accident is rare. A mean-reverting price signal, the first candidate for A1, failed this rule: 6.9\% of random formulas resemble it.
+Every \(A\) had to pass a stationarity screen, using the Augmented Dickey--Fuller (ADF) test against a unit root, a form of persistent nonstationarity (\(p<10^{-12}\)). The rarity screen required fewer than 1\% of 10,000 random formulas to have \(|\rho_S|\ge0.7\) with \(A\), reducing the chance of an accidental near recovery. The observed shares were 0.21\%, 0.17\%, 0.30\% and 0.36\%. The first candidate for A1 was a mean-reverting price signal, meaning it looked for price to return towards a recent level. It failed the screen because 6.9\% of random formulas resembled it.
 
-For each configuration (LLM + MCTS, MCTS only, random search), each $A$ and each IC, 10 seeds are run with a budget of 100,000 evaluations, on the segments training 13/08/2018--31/12/2019, validation to 30/06/2020 and evaluation to 31/12/2020; 2025 data are never used in this benchmark. The leaderboard is recorded at 10,000, 25,000, 50,000, 75,000 and 100,000 evaluations, and at each checkpoint the top five are selected on validation as in the real run. A run \emph{recovers $A$ nearly} if one of its top five formulas has $|\rho_S| \ge 0.7$ with $A$ on the search period. In total $3 \times 4 \times 2 \times 10$ runs at IC 0.05 and 0.1 plus $3 \times 10$ at IC 0 give 270 runs; the IC 0 runs are shared by the four $A$, which makes 360 configuration--$A$--IC--seed cells.
+In the first run, each configuration (LLM + MCTS, MCTS only, random search), each $A$ and each IC used 10 seeds with a budget of 100,000 evaluations, on the segments training 13/08/2018--31/12/2019, validation to 30/06/2020 and evaluation to 31/12/2020. These segments exclude 2025 data. The leaderboard is recorded at 10,000, 25,000, 50,000, 75,000 and 100,000 evaluations, and at each checkpoint the top five are selected on validation as in the real run. A run has a near recovery when its validation-selected top five meet \eqref{eq:near-recovery} on the search period. In total $3 \times 4 \times 2 \times 10$ runs at IC 0.05 and 0.1 plus $3 \times 10$ at IC 0 give 270 runs. The IC 0 runs are shared by the four $A$, which makes 360 configuration--$A$--IC--seed cells.
+
+A supplementary run used seeds 11--50 for A1 and A2 at IC 0 and 0.1, comparing LLM + MCTS with MCTS only. The 240 runs each used 100,000 evaluations, the same segments, calibrated coefficients, frozen blueprints and recovery rule. Each configuration had 40 runs per signal at IC 0.1 and 40 shared IC 0 runs. Its two questions and tests were fixed before these new runs (Section~\ref{sec:tests}).
 
 \section{Statistical Tests}
 \label{sec:tests}
 
+Section~\ref{sec:math-stats} defines the p-values, multiple-testing adjustment and resampling interval. Here the comparisons and test families are specified for each research question.
+
 \begin{itemize}
-  \item \textbf{RQ1, primary.} LLM + MCTS against MCTS only, at IC 0.1, pooled by type of $A$ (classical A1 + A2, unusual A3 + A4, 20 runs each), at 50,000 evaluations (before feedback) and 100,000 (after): four two-sided Fisher exact tests on near-recovery counts, Holm-adjusted \cite{holm1979}. Two-sided, because the LLM may block the way. All other cells (other ICs, single $A$, other checkpoints, random search) are descriptive.
+  \item \textbf{RQ1, primary.} LLM + MCTS against MCTS only in the first run, at IC 0.1, pooled by type of $A$ (classical A1 + A2, unusual A3 + A4, 20 runs each), at 50,000 evaluations (before feedback) and 100,000 (after): four two-sided Fisher exact tests on near-recovery counts, Holm-adjusted \cite{holm1979}. Two-sided, because the LLM may block the way. All other first-run cells (other ICs, single $A$, other checkpoints, random search) are descriptive.
   \item \textbf{RQ2, detection threshold.} For each $A$, the lowest IC at which the near-recovery rate of LLM + MCTS at 100,000 exceeds that at IC 0 (one-sided Fisher test, 5\%). The rule fixed in advance that, if no $A$ passed at IC 0.1, a level 0.2 would be added.
+  \item \textbf{Supplementary planted tests.} On new seeds only, at 100,000 evaluations: RQ1a uses one two-sided Fisher test of LLM + MCTS against MCTS only at IC 0.1, pooling A1 + A2 (80 runs per side). RQ2b uses one-sided Fisher tests of IC 0.1 against IC 0 for LLM + MCTS, Holm-adjusted over A1 and A2 (40 per cell). The level is 5\%; rates have Wilson 95\% intervals and the RQ1a difference a Newcombe 95\% interval.
   \item \textbf{RQ2, placebo.} The p-value \eqref{eq:pvalue}.
   \item \textbf{RQ1, descriptive.} The difference of annualised Sharpe ratios between LLM + MCTS and each other configuration on the 877 daily returns, with a 95\% interval from a paired stationary bootstrap \cite{politis1994} (mean block length 10 days, 10,000 resamples, fixed seed), and the correlation $\rho$ of daily returns.
 \ifdsr
@@ -472,7 +1270,7 @@ For each configuration (LLM + MCTS, MCTS only, random search), each $A$ and each
 \section{Pre-Registration and Freeze}
 \label{sec:freeze}
 
-The protocol was designed to be run once on the real data. All tuning of prompts, parameters and code took place on permuted data, on the planted-signal benchmark and on the placebo runs. Before the real walk-forward run, a freeze file recorded the reward and its weights, the window table, the SHA-256 of the blueprint set and of the LLM-only formula set, the template grids, the TSMOM grid, the budget, the LLM, the seeds of every configuration, the git commit of the code and a fingerprint of the data. The run command refuses to start if any of these differ, or if any file of the engine or the workflows has changed since the frozen commit. The real run was started once, on 2 November 2026, and not repeated.
+The protocol was designed to be run once on the real data. All tuning of prompts, parameters and code took place on permuted data, on the planted-signal benchmark and on the placebo runs. Before the real walk-forward run, a freeze file recorded the reward and its weights, the window table, the SHA-256 file fingerprints of the blueprint set and of the LLM-only formula set, the template grids, the TSMOM grid, the budget, the LLM, the seeds of every configuration, the git commit of the code and a fingerprint of the data. The run command refuses to start if any of these differ, or if any file of the engine or the workflows has changed since the frozen commit. The real run was started once, on 2 November 2026, and not repeated.
 
 \section{Deviations from the Proposal}
 \label{sec:deviations}
@@ -488,14 +1286,14 @@ The protocol was designed to be run once on the real data. All tuning of prompts
 
 %══════════════════════════════════════════════════════════════════════════════
 \chapter{RESULTS}
-\label{ch4}
+\label{ch5}
 
 \section{Planted-Signal Benchmark}
 \label{sec:res-planted}
 
 \subsection{RQ1: Primary Tests}
 
-Table~\ref{tab:primary} gives the four primary comparisons. None is significant: the largest difference, 6 of 20 against 2 of 20 for classical signals before feedback, has an unadjusted $p$ of 0.235.
+Table~\ref{tab:primary} gives the four primary comparisons from the first run. None is significant: the smallest unadjusted $p$, 0.235, belongs to the classical signals before feedback, with 6 of 20 against 2 of 20.
 
 \begin{table}[H]
 \centering
@@ -517,7 +1315,7 @@ Table~\ref{tab:primary} gives the four primary comparisons. None is significant:
 
 \subsection{Recovery by Signal}
 
-Table~\ref{tab:recovery} breaks the 100,000-evaluation results down by $A$ and IC, and Figures~\ref{fig:planted-ic} and \ref{fig:planted-budget} show them graphically. At 100,000 evaluations no configuration recovered a signal at IC 0. Earlier checkpoints were not free of false discoveries: at 10,000 evaluations LLM + MCTS held a near recovery in two IC 0 runs (A2 seed 1 and A1 seed 7), both gone by the end of the search. At IC 0.1, LLM + MCTS recovered A2 in 5 of 10 runs, against 1 for MCTS only and 0 for random search; for the other three signals, random search recovered as often as or more often than the two MCTS configurations.
+Table~\ref{tab:recovery} breaks the first run's 100,000-evaluation results down by $A$ and IC, and Figures~\ref{fig:planted-ic} and \ref{fig:planted-budget} show them graphically. In that run, at 100,000 evaluations no configuration recovered a signal at IC 0. Earlier checkpoints were not free of false discoveries: at 10,000 evaluations LLM + MCTS held a near recovery in two IC 0 runs (A2 seed 1 and A1 seed 7), both gone by the end of the search. At IC 0.1, LLM + MCTS recovered A2 in 5 of 10 runs, against 1 for MCTS only and 0 for random search; for the other three signals, random search recovered as often as or more often than the two MCTS configurations.
 
 \begin{table}[H]
 \centering
@@ -540,14 +1338,14 @@ A4 (unusual, 2 operators) & 0 / 0 / 0 & 0 / 1 / 0 & 0 / 0 / 1 \\
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/planted_ic.png}
-\caption{Near recoveries at 100,000 evaluations by planted IC}
+\caption{First run: near recoveries at 100,000 evaluations by planted IC}
 \label{fig:planted-ic}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/planted_budget.png}
-\caption{Near recoveries at IC 0.1 by budget checkpoint; the dotted line marks the feedback round}
+\caption{First run: near recoveries at IC 0.1 by budget checkpoint; the dotted line marks the feedback round}
 \label{fig:planted-budget}
 \end{figure}
 
@@ -555,7 +1353,7 @@ The recovery curves are not monotone in the budget (Figure~\ref{fig:planted-budg
 
 \subsection{Sensitivity to the Recovery Threshold}
 
-The advantage of LLM + MCTS on classical signals comes entirely from A2 and depends on the conventional threshold of 0.7. Table~\ref{tab:threshold} pools A1 and A2 at IC 0.1 and 100,000 evaluations.
+In the first run, the recovery gap on classical signals comes entirely from A2 and depends on the conventional threshold of 0.7. Table~\ref{tab:threshold} pools A1 and A2 at IC 0.1 and 100,000 evaluations.
 
 \begin{table}[H]
 \centering
@@ -577,7 +1375,7 @@ At 0.9 random search recovers the classical signals most often; the A2 result of
 
 \subsection{RQ2: Detection Threshold}
 
-Only A2 has a detection threshold within the levels run: at IC 0.1, LLM + MCTS recovered it in 5 of 10 runs against 0 of 10 at IC 0 (one-sided Fisher $p = 0.016$). This p-value is nominal: adjusted by Holm over the four signals at IC 0.1 it becomes 0.065, so the detection of A2 is suggestive rather than established. A1, A3 and A4 were not detected at any level. Since one signal passed at IC 0.1, the pre-registered extension to IC 0.2 was not triggered. An IC of 0.1 on 60-minute bars is a strong signal; for comparison, the best formulas reported in cross-sectional studies have ICs of about 0.05 \cite{shi2026}.
+With ten seeds per cell in the first run, only A2 passed the nominal detection rule: at IC 0.1, LLM + MCTS recovered it in 5 of 10 runs against 0 of 10 at IC 0 (one-sided Fisher $p = 0.016$). This p-value is nominal: adjusted by Holm over the four signals at IC 0.1 it becomes 0.065, so that evidence for A2 is suggestive rather than established. A1, A3 and A4 were not detected in that run. Since one signal passed at IC 0.1, the pre-registered extension to IC 0.2 was not triggered. An IC of 0.1 on 60-minute bars is a strong signal; for comparison, the best formulas reported in cross-sectional studies have ICs of about 0.05 \cite{shi2026}.
 
 \subsection{Reachability of the Planted Signals}
 
@@ -585,16 +1383,50 @@ The design planned to read each result according to whether $A$ lies inside the 
 
 \subsection{Search Diversity}
 
-The configurations also differ in how broad their leaderboards stay. The median number of distinct expressions among the top 100 fell for MCTS only from 95 at 10,000 evaluations to 30 at 100,000, while LLM + MCTS went from 96 to 86 and random search from 96 to 97. MCTS without the LLM concentrates on a few formulas and their variations; the blueprints keep LLM + MCTS spread over many structures.
+In the first run, the configurations also differ in how broad their leaderboards stay. The median number of distinct expressions among the top 100 fell for MCTS only from 96 at 10,000 evaluations to 30.5 at 100,000, while LLM + MCTS went from 96 to 86 and random search from 96 to 97. MCTS only concentrates on a few formulas and their variations, while LLM + MCTS retains more distinct expressions.
 
 \subsection{Health of the Feedback Round}
 
-In the 90 LLM + MCTS runs of the benchmark, the feedback round failed and fell back to the initial blueprints three times (two replies exceeded the context, one produced no acceptable blueprint); 37 runs needed at least one retry because a reply was cut off. Feedback therefore operated as designed in 87 of 90 runs.
+In the 90 LLM + MCTS runs of the first benchmark, the feedback round failed and fell back to the initial blueprints three times (two replies exceeded the context, one produced no acceptable blueprint); 37 runs needed at least one retry because a reply was cut off. Feedback therefore operated as designed in 87 of 90 runs.
+
+\subsection{Supplementary Run on 40 New Seeds}
+\label{sec:res-planted-supp}
+
+The supplementary run addresses the first run's limited sensitivity: 20 runs per side gave about 21\% power to detect recovery rates of 35\% versus 15\%. A1, A2 and the 100,000 checkpoint were chosen after seeing that run. The conclusion here therefore rests on seeds 11--50 only, without pooling the runs. This is separate from the original pre-registration; the four primary tests and their tables remain unchanged.
+
+Table~\ref{tab:planted-supp} reports the tests fixed before the supplementary run. At IC 0.1, LLM + MCTS recovered A1 or A2 in 19 of 80 runs (23.8\%), against 4 of 80 (5.0\%) for MCTS only. The difference is 18.8 percentage points, with a Newcombe 95\% interval of $[8.0,29.6]$ and two-sided Fisher $p=0.0012$. Both A1 and A2 pass the supplementary detection rule, but recovery occurs in only 15.0\% and 32.5\% of runs. A miss remains the usual outcome.
+
+\begin{table}[H]
+\centering
+\caption{Supplementary tests at 100,000 evaluations: counts and rates (\%) with Wilson 95\% intervals}
+\label{tab:planted-supp}
+\setstretch{1.1}
+\small
+\begin{tabularx}{\textwidth}{lLLc}
+\toprule
+\textbf{Test} & \textbf{LLM + MCTS, IC 0.1} & \textbf{Comparison} & \textbf{$p$} \\
+\midrule
+RQ1a & 19/80; 23.8 $[15.8,34.1]$ & MCTS only: 4/80; 5.0 $[2.0,12.2]$ & 0.0012 \\
+\midrule
+RQ2b, A2 & 13/40; 32.5 $[20.1,48.0]$ & IC 0: 0/40; 0 $[0,8.8]$ & $<0.001$ \\
+RQ2b, A1 & 6/40; 15.0 $[7.1,29.1]$ & IC 0: 0/40; 0 $[0,8.8]$ & 0.013 \\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+\parbox{\textwidth}{\small RQ1a pools A1 + A2, both sides at IC 0.1. RQ2b compares LLM + MCTS with itself at IC 0; its p-values are Holm-adjusted over the two signals.}
+\end{table}
+
+Descriptively, LLM + MCTS shows no clear rise after feedback: 21 of 80 recoveries at 50,000 evaluations become 19 at 100,000. MCTS only falls from 12 of 80 at 10,000 to 4 at 100,000. The gap widens because MCTS only loses recoveries. At thresholds 0.6/0.7/0.8/0.9, the pooled counts are respectively 34/11, 19/4, 10/3 and 5/3 (LLM + MCTS/MCTS only, each out of 80). At IC 0, LLM + MCTS recovers no signal at 100,000; MCTS only recovers A2 in 2 of 40 runs. Feedback falls back to the initial blueprints in 5 of 120 runs; 53 of 120 need a retry.
+
+Runs sharing a seed share one permutation and are not independent, limiting the Fisher interpretation. A check chosen after seeing the result finds more recoveries for LLM + MCTS in 14 seeds, equal counts in 26 and fewer in none; the seed-bootstrap interval is $[11,28]$ percentage points.
+
+The comparison concerns two complete configurations: LLM + MCTS starts from 20 written blueprints and has a feedback round; MCTS only starts from single open slots under three templates. Initial blueprints and feedback are not separated, and only one blueprint set is used. Random search was not rerun; its first-run 4 of 20 against 7 of 20 gives no basis to claim superiority over random sampling. The supplementary evidence concerns two familiar signals at IC 0.1 on synthetic paths. It says nothing about A3, A4 or profit on real data. Walk-forward and placebo results are unchanged.
 
 \section{Placebo Distribution}
 \label{sec:res-placebo}
 
-The 19 placebo runs of LLM + MCTS took 16 hours. Their out-of-sample Sharpe ratios have mean $-0.15$, standard deviation 0.58 and median $-0.38$, range $-0.94$ to 1.04, with 7 of 19 positive (Figure~\ref{fig:placebo}). The mean does not differ from zero ($t \approx -1.15$), and the spread matches the theoretical standard error of a Sharpe ratio over 3.5 years (0.54): the pipeline does not manufacture profits on data without signal, but a single run can still reach a Sharpe ratio near 1 by luck. To obtain $p = 0.05$ the real run had to exceed 1.04; to obtain $p = 0.10$, 0.74.
+The 19 placebo runs of LLM + MCTS took 16 hours. Their out-of-sample Sharpe ratios have mean $-0.15$, standard deviation 0.58 and median $-0.38$, range $-0.94$ to 1.04, with 7 of 19 positive (Figure~\ref{fig:placebo}). The mean does not differ from zero ($t \approx -1.15$), and the spread matches the theoretical standard error of a Sharpe ratio over 3.5 years (0.54): these runs show no systematic profit on data without signal, but a single run can still reach a Sharpe ratio near 1 by luck. To obtain $p = 0.05$ the real run had to exceed 1.04; to obtain $p = 0.10$, 0.74.
 
 The feedback round fell back to the initial blueprints in 8 of 133 placebo runs, all because the reply exceeded the context after three attempts. About 10.6\% of evaluations failed on constant-only expressions, as in every configuration.
 
@@ -665,6 +1497,34 @@ TSMOM & $+$0.37 & [$-$1.05, 1.75] & $-$0.07 & 44 \\
 
 The LLM-only configuration has the highest Sharpe ratio, 1.10. It is a single selection from one frozen formula set, without placebo runs, and most of its return comes from windows 1 and 7 (window Sharpe ratios 2.41 and 3.98), as Figure~\ref{fig:window} shows. Its difference from LLM + MCTS is not significant either. Buy-and-hold reached 0.67 and TSMOM 0.08.
 
+Table~\ref{tab:real-risk} adds the return and risk behind these ratios. Annual return is the mean daily return on initial capital times 252, and annual volatility is the daily standard deviation times $\sqrt{252}$. The largest fall is the deepest drop of the cumulative return below its earlier peak, in percent of \emph{initial} capital; it differs from the maximum drawdown of \eqref{eq:drawdown}, which divides by the peak equity.
+
+\begin{table}[H]
+\centering
+\caption{Descriptive risk and return of the real mean series}
+\label{tab:real-risk}
+\setstretch{1.1}
+\small
+\begin{tabularx}{\textwidth}{@{}Lrrrrrr@{}}
+\toprule
+\textbf{Configuration} & \makecell{\textbf{Annual}\\\textbf{return}} & \makecell{\textbf{Annual}\\\textbf{volatility}} & \makecell{\textbf{Largest}\\\textbf{fall}} & \makecell{\textbf{Whole}\\\textbf{period}} & \makecell{\textbf{Positive}\\\textbf{days}} & \makecell{$\bm{\rho}$ \textbf{with}\\\textbf{buy--hold}} \\
+\midrule
+LLM + MCTS & 2.5 & 5.6 & $-$8.3 & 8.6 & 52.0 & 0.07 \\
+MCTS only & 1.6 & 4.0 & $-$7.1 & 5.6 & 50.3 & 0.20 \\
+Random search & 2.7 & 5.9 & $-$9.3 & 9.5 & 51.8 & 0.32 \\
+LLM only & 8.4 & 7.7 & $-$10.3 & 29.3 & 52.3 & 0.25 \\
+Buy-and-hold & 10.5 & 15.6 & $-$25.2 & 36.4 & 55.1 & 1.00 \\
+TSMOM & 1.2 & 15.6 & $-$45.1 & 4.2 & 51.2 & $-$0.07 \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+\begin{minipage}{\textwidth}\footnotesize
+All entries except correlation are percentages. Search configurations use the daily mean over five seeds. Largest fall uses initial capital as its denominator.
+\end{minipage}
+\end{table}
+
+LLM + MCTS earned 2.5\% per year with a volatility of 5.6\%, against 10.5\% and 15.6\% for buy-and-hold. Its largest fall was also smaller, $-8.3\%$ against $-25.2\%$, but this goes with a much lower volatility and does not by itself show better risk control. The three search configurations are again close to each other, while TSMOM took the same volatility as buy-and-hold for almost no return.
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/oos_equity.png}
@@ -679,7 +1539,33 @@ The LLM-only configuration has the highest Sharpe ratio, 1.10. It is a single se
 \label{fig:window}
 \end{figure}
 
-Window by window (Figure~\ref{fig:window}), the three search configurations were positive in windows 1 and 7 and negative in window 6 (first half of 2025). LLM + MCTS and MCTS only were also positive in window 5, where random search lost, and MCTS only lost in window 2. Buy-and-hold has the opposite profile in several windows: it lost in window 1 (second half of 2022, a falling market) and gained in windows 2, 4 and 7.
+Window by window (Figure~\ref{fig:window} and Table~\ref{tab:real-windows}), the three search configurations were positive in windows 1 and 7 and negative in window 6 (first half of 2025). LLM + MCTS and MCTS only were also positive in window 5, where random search lost, and MCTS only lost in window 2. Buy-and-hold has the opposite profile in several windows: it lost in window 1 (second half of 2022, a falling market) and gained in windows 2, 4 and 7.
+
+\begin{table}[H]
+\centering
+\caption{Annualised OOS Sharpe by window, averaged over available seeds}
+\label{tab:real-windows}
+\setstretch{1.1}
+\small
+\begin{tabularx}{\textwidth}{@{}Lrrrrrrr@{}}
+\toprule
+\textbf{Configuration} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{6} & \textbf{7} \\
+\midrule
+LLM + MCTS & 1.01 & $-$0.17 & $-$0.02 & $-$0.07 & 0.79 & $-$1.03 & 1.05 \\
+MCTS only & 0.73 & $-$1.12 & 0.05 & $-$0.12 & 1.05 & $-$1.24 & 1.20 \\
+Random search & 1.15 & $-$0.01 & 0.15 & $-$0.06 & $-$0.54 & $-$0.73 & 0.39 \\
+LLM only & 2.41 & $-$0.05 & 0.08 & $-$0.72 & 0.71 & $-$0.88 & 3.98 \\
+Buy-and-hold & $-$1.43 & 1.02 & 0.04 & 1.30 & 0.68 & 0.84 & 2.45 \\
+TSMOM & $-$0.66 & $-$3.08 & $-$0.55 & 0.97 & $-$0.50 & 1.16 & 2.05 \\
+\midrule
+OOS days & 129 & 121 & 128 & 120 & 130 & 119 & 130 \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+\begin{minipage}{\textwidth}\footnotesize
+Windows run from the second half of 2022 through the second half of 2025. MCTS only made no trade in three seed--window cells: window 4, seed 2; window 6, seeds 2 and 4. Their Sharpes are undefined, so its window 4 mean uses four seeds and its window 6 mean uses three. Other search means use five seeds; deterministic configurations have one series.
+\end{minipage}
+\end{table}
 
 \subsection{Feedback Round in the Real Run}
 
@@ -697,29 +1583,34 @@ The Deflated Sharpe Ratio \cite{bailey2014} asks whether a Sharpe ratio exceeds 
 
 The model may have read texts about the Vietnamese market in 2020--2025, the period it is evaluated on. Its training cut-off is not published, and the model was released in early 2026. Asked for month-end VN30 levels for 72 months of 2020--2025, it answered almost constants (12 distinct values for 60 months; one value repeated 27 times) and refused or repeated years from April 2025. Its mean relative error (0.197) was worse than guessing the true mean every month (0.183), and its monthly up/down calls were right 48.6\% of the time, below always predicting the majority class (58.3\%). The model therefore carries no usable information about the VN30 price path at a monthly scale. Subtler leakage, such as knowledge of which formulas worked, cannot be excluded, but blueprints were generated with the market name hidden and without any data.
 
+\section{Summary of Results}
+\label{sec:results-summary}
+
+On RQ1, the first run's primary tests detected no recovery difference with 20 runs per side. The supplementary run found 19/80 recoveries for LLM + MCTS against 4/80 for MCTS only on familiar signals at IC 0.1 ($p=0.0012$). On real data, every interval of the Sharpe difference contains zero. On RQ2, Sharpe 0.68 remains indistinguishable from placebo ($p=0.15$). A1 and A2 are detectable at IC 0.1 on the new seeds, but recovery rates of 15.0\% and 32.5\% leave most runs without a recovery. These findings limit what the negative real-data result can establish.
+
 %══════════════════════════════════════════════════════════════════════════════
 \chapter{DISCUSSION}
-\label{ch5}
+\label{ch6}
 
 \section{Answers to the Research Questions}
 
-\textbf{RQ1 (role of the LLM).} On planted signals, the LLM did not raise the recovery rate of MCTS: none of the four primary tests is significant (Holm-adjusted $p \ge 0.94$). Its only advantage, on A2, depends on the recovery threshold and disappears at 0.8. In the real walk-forward run, LLM + MCTS, MCTS without the LLM and random sampling of the same grammar show no detectable difference in out-of-sample performance, but the 95\% intervals of the Sharpe differences span about $\pm 0.6$, so sizeable effects in either direction remain possible. Within the power of these experiments, the 4-billion-parameter LLM has no detectable effect on the search, and MCTS itself shows no detectable advantage over random sampling under the same budget. What the blueprints do change is diversity: they keep the leaderboard spread over many structures where MCTS alone narrows onto a few.
+\paragraph{RQ1 (role of the LLM).} None of the four primary planted tests detected a difference (Holm-adjusted $p \ge 0.94$). The supplementary comparison of the complete configurations found higher recovery for LLM + MCTS: 23.8\% against 5.0\%, a difference of 18.8 percentage points ($p=0.0012$). This qualifies the first run's inconclusive answer. In the real walk-forward run, LLM + MCTS, MCTS only and random sampling show no detectable performance difference. The 95\% intervals span about $\pm 0.6$ Sharpe units, so sizeable effects in either direction remain possible. MCTS itself shows no detectable advantage over random sampling under the same budget, and random sampling was not part of the supplementary run. The first run also shows greater leaderboard diversity for LLM + MCTS; that observation does not establish its cause.
 
-\textbf{RQ2 (evidence of discovery).} The full system's out-of-sample Sharpe ratio of 0.68 is matched or exceeded by 2 of 19 placebo runs ($p = 0.15$). The procedure nominally detects a planted signal of IC 0.1 in one case out of four and none at IC 0.05. There is therefore no evidence that the system discovers more than chance on VN30F1M, and the planted-signal benchmark shows that a negative answer is informative only about signals of roughly IC 0.1 or stronger, of the kind the procedure can detect.
+\paragraph{RQ2 (evidence of discovery).} The full system's out-of-sample Sharpe ratio of 0.68 is matched or exceeded by 2 of 19 placebo runs ($p = 0.15$). There is no evidence of discovery beyond chance on VN30F1M. On the new seeds, both A1 and A2 are detectable at IC 0.1 after Holm adjustment, with recovery in only 6/40 and 13/40 runs. No signal was detected at IC 0.05 in the first run. Even a detectable signal is usually missed, so the negative real-data answer gives a limited account of what the market may contain.
 
 \section{Interpretation}
 
-Three readings of the negative result are possible. The market may contain no edge expressible in the grammar after costs; the procedure may be too weak to find an edge that exists; or the data may be too short to show it. The protocol separates these only partly. The placebo test shows that the selection bias of the procedure is large: the best of 19 runs on permuted data reaches a Sharpe ratio of 1.04, so any real result below that is uninformative regardless of how good it looks. The planted-signal test gives some sign that the procedure is not blind, since it finds A2 at IC 0.1 (a nominal result), but also shows that it is far from reliable: three planted signals of the same strength were missed. And the walk-forward period can confirm only Sharpe ratios above about one. A modest real edge, say a Sharpe ratio of 0.5, would be invisible to all three.
+Three readings of the negative real-data result are possible. The market may contain no edge expressible in the grammar after costs; the procedure may be too weak to find an edge that exists; or the data may be too short to show it. The protocol separates these only partly. The best of 19 placebo runs reaches Sharpe 1.04, showing that a high selected score can arise under the shuffled null. The supplementary run establishes detectability for two familiar signals at IC 0.1, while their low recovery rates show that the procedure remains unreliable. A3 and A4 were not detected in the first run. The walk-forward period also has little power for modest effects. A negative result can therefore coexist with an edge that this procedure usually misses.
 
 The LLM-only configuration reached the highest Sharpe ratio. Because the LLM never saw data, this cannot be selection on the evaluation period; but the formula set was generated once, there are no placebo runs to calibrate it, its result rests on two windows, and its difference from the other configurations is not significant. It suggests a hypothesis for future work, that simple formulas written from general knowledge are a competitive baseline, rather than a finding.
 
-The results agree with those of Shi et al. \cite{shi2026}, whose direct LLM formulas were no better than random, and contrast with the large gains usually reported for LLM-guided search. The main differences are that this thesis uses a small local model instead of a large cloud model, a single instrument instead of a cross-section, and baselines run under the same budget; the literature reviewed in Chapter~\ref{ch2} did not include a random search or an LLM-free ablation under equal budget, nor a placebo calibration.
+Shi et al.\ \cite{shi2026} compare direct prompts for high-performing formulas with prompts for random formulas in a leakage probe. That comparison differs from random sampling of a grammar. Here the supplementary recovery advantage concerns synthetic signals, while the real-data comparison remains inconclusive. The small local model, single instrument and equal-budget baselines also differ from their setting. The studies reviewed in Chapter~\ref{ch2} did not include the same random-search and LLM-free controls or a placebo calibration.
 
 \section{Limitations}
 
 \begin{enumerate}
   \item \textbf{One instrument, one frequency.} Results concern VN30F1M at 60-minute bars over 2018--2025 and do not generalise to cross-sectional equities or other frequencies.
-  \item \textbf{Statistical power.} 877 out-of-sample days detect only Sharpe differences of about one; ten seeds per planted cell detect only large differences in recovery rates (of the order of 6 of 10 against 1 of 10).
+  \item \textbf{Statistical power.} 877 out-of-sample days detect only Sharpe differences of about one. The first planted run had ten seeds per cell; the supplementary run has 40 for A1 and A2. Its inferential and scope limits are stated in Section~\ref{sec:res-planted-supp}.
   \item \textbf{One small LLM.} Larger models may behave differently; LLM capability in return prediction grows with model size \cite{lopezlira2023}.
   \item \textbf{Single placebo seed.} Each placebo set was run with one MCTS seed; running five seeds per set would have cost about 64 additional hours.
   \item \textbf{Failed evaluations.} Evaluations fail mostly on constant-only expressions: 10.6\% for LLM + MCTS, 8.2\% for MCTS only and 16.1\% for random search in the real run. Random search therefore spends fewer useful evaluations of its budget; correcting this would have required rerunning every result.
@@ -731,28 +1622,74 @@ The results agree with those of Shi et al. \cite{shi2026}, whose direct LLM form
   \item \textbf{Leakage.} The leakage check covers price levels and directions at a monthly scale only.
 \end{enumerate}
 
+\section{Implications}
+\label{sec:implications}
+
+\subsection{For practitioners}
+
+A leaderboard orders formulas by the score used to select them. It therefore reflects the opportunities the search had to find an unusually favourable result. The same is true when the candidates are readable or accompanied by a plausible financial explanation. A leaderboard of LLM-generated alphas needs calibration with a placebo experiment that repeats the whole development procedure. In this study that means rerunning candidate generation, the feedback round, the validation ranking and portfolio construction, so that the placebo and real histories face the same sequence of selection decisions. A trading simulation after costs makes those decisions financially interpretable. It still takes a reference distribution to show how readily the pipeline can produce the simulated return by chance.
+
+The LLM-only configuration illustrates a related point about alternative procedures. Its favourable realised Sharpe identifies a strategy family worth evaluating in its own right. Evidence about LLM + MCTS under its placebo reference does not calibrate a different formula generator, and a rank among the real configurations says little about the likelihood of reproducing the outcome across independent histories. Decisions about adopting a strategy would also require evidence about operations and execution beyond the historical simulation studied here.
+
+\subsection{For researchers}
+
+The evaluation design can be reused with different search engines. A freeze records the data split, rules, seeds and reporting choices before the real run. The placebo repeats the entire procedure, including any feedback conditioned on training data. Planted signals establish which forms and strengths the evaluation can recover. More than one signal is needed because formulas of comparable IC can differ in how readily the search represents and ranks them. Equal-budget comparisons measure differences between configurations; identifying the cause requires separate ablations. Together these steps support an explanation of a negative result in terms of the null and the detection capacity of the procedure.
+
+A repeat on a different history or with another model can use the same questions even when its feasible budget, execution horizon or market assumptions differ. The resulting report should identify which choices change, because that is necessary to interpret a discrepancy with the VN30F1M result. The distinction between detecting a known relationship and earning a net trading return is especially important when the planting horizon precedes the first interval in which the strategy holds a position.
+
+\subsection{For the Vietnamese derivatives market}
+
+This study provides a test case for evaluating directional strategies on the Vietnamese front-month index futures series under explicit assumptions about fee netting, margin, position sizing and monthly rollover. At this frequency, futures-specific details affect how a formula becomes a return. Making them visible allows future work to reproduce the comparison and to examine alternatives, such as an exchange-calendar rollover rule, under a common protocol. The evidence concerns this contract, bar frequency and period. It leaves open whether a different research process, finer data with complete sessions or other Vietnamese derivatives would offer signals that the present search and evaluation could distinguish from sampling variation.
+
+\subsection{Diversification as a hypothesis}
+
+The correlation of the LLM + MCTS mean daily return series with buy-and-hold is \(0.07\) in Table~\ref{tab:real}. Diversification refers to combining exposures whose gains and losses need not occur at the same times. If this modest co-movement persisted on new data and the series contributed favourably after costs, any value it had could lie in complementing an existing exposure rather than offering a stand-alone edge. The reported correlation is one historical estimate. A diversification claim would require a frozen combination rule, evidence on the resulting portfolio and its variability on new dates, and a suitable placebo calibration.
+
+
 %══════════════════════════════════════════════════════════════════════════════
 \chapter{CONCLUSION AND FUTURE STUDY}
-\label{ch6}
+\label{ch7}
 
-\section{Conclusion}
+\section{Summary of the Thesis}
 
-This thesis evaluated an LLM-guided, dimension-constrained MCTS system for VN30F1M index futures by testing the discovery procedure rather than its output. The configuration was frozen before the real data were used; the procedure was run in seven walk-forward windows, compared with an LLM-free MCTS, random search, the LLM alone and two simple references under the same budget, calibrated against 19 placebo runs of the whole procedure, and checked on four planted signals of known strength.
+This thesis evaluated an LLM-guided, dimension-constrained MCTS procedure for discovering directional formulaic alphas on VN30F1M index futures. A local model proposed formula blueprints, a typed search completed them, and validation selected an equal-weight portfolio of targets for the next evaluation segment. The full system also used a training-only feedback round. The evaluation froze these choices before the real run, applied them across seven walk-forward windows, and compared the resulting returns with alternative search and reference strategies. It deliberately repeated the full pipeline on 19 shuffled histories and used four known formulas to measure recovery on synthetic paths.
 
-The answer is negative on both questions. The full system's out-of-sample Sharpe ratio of 0.68 lies within the placebo distribution ($p = 0.15$), and neither the planted-signal benchmark nor the real run shows a detectable advantage of LLM guidance over MCTS alone or over random sampling of the same grammar. The protocol itself is the main contribution: without the placebo runs, a Sharpe ratio of 0.68 after costs, or the 1.10 of the LLM-only configuration, could easily have been reported as a discovery.
+The experiment assessed the research process that produced each portfolio. Common execution rules converted candidate signals into positions and returns, and the real-versus-placebo comparison asked how often the frozen process could produce the observed Sharpe under the bar-shuffle reference. The planted experiments addressed whether and under what conditions the search could recover a relationship when it was built into the data.
+
+\section{Main Findings}
+
+\paragraph{RQ1, role of the LLM.} The four primary tests detected no difference with 20 runs per side (Holm-adjusted \(p\ge0.94\)). A supplementary run on new seeds found higher recovery of familiar planted signals for LLM + MCTS than for MCTS only: 19/80 against 4/80 (23.8\% versus 5.0\%, \(p=0.0012\)). The comparison is between the complete configurations described in Section~\ref{sec:res-planted-supp}. On real data, no advantage over MCTS only or random sampling was detected; differences of about \(0.6\) Sharpe units either way remain compatible with the intervals.
+
+\paragraph{RQ2, evidence of discovery.} The full system's out-of-sample Sharpe ratio of \(0.68\) was matched or exceeded by two of 19 placebo runs, giving \(p=0.15\). There is no evidence of discovery beyond chance on VN30F1M under this placebo. The supplementary run detects both A1 and A2 at IC \(0.1\), after Holm adjustment, but recovers them in only 15.0\% and 32.5\% of runs. No signal was detected at IC \(0.05\) in the first run. Recovery remains unreliable, limiting what can be inferred from the negative real-data result.
+
+\section{Contributions and Implications}
+
+The main contribution is a reproducible way to evaluate automated alpha discovery on one instrument. Equal-budget comparisons distinguish different ways of proposing and completing formulas. The full-pipeline placebo quantifies what can be observed after selection under a particular null, and the planted benchmark shows which known relationships can be recognised by the same search. The supplementary run adds evidence on new seeds while preserving the original tests. The frozen configuration and open implementation record the choices needed to apply the protocol again.
+
+For practitioners, the study shows why a positive out-of-sample score from a search should be read alongside the output of that same search under the placebo. For researchers, the controls make it possible to publish a negative answer with an explicit account of detection limits. For Vietnamese derivatives research, the execution and margin assumptions provide a documented basis for repeating the design on the same instrument or examining the effect of alternative contract and data conventions.
+
+\section{Limitations}
+
+The evidence is limited to one model, one futures series and one bar frequency. The real evaluation has limited power for modest Sharpe differences. Section~\ref{sec:res-planted-supp} states the supplementary run's limits. The placebo compares against a bar-shuffle null with its own assumptions about time dependence, and the leakage check has limited scope. Chapter~\ref{ch6} explains the remaining limitations, including how execution delay affects the planted benchmark.
 
 \section{Future Study}
 
 \begin{enumerate}
-  \item Run the placebo with several MCTS seeds per set and with more sets ($K = 39$ halves the smallest attainable p-value), and add placebo runs for the LLM-only configuration.
-  \item Repeat the comparison with larger LLMs and with several feedback rounds, to see whether the null result is specific to a 4-billion-parameter model.
-  \item Extend the planted-signal benchmark to more signals of the same IC and to IC 0.2, and measure the time to first recovery with a design that does not rotate blueprints.
-  \item Remove constant-only expressions from the grammar before evaluation.
-  \item Apply the protocol to other instruments, to finer bar frequencies once the missing sessions are restored, and to cross-sectional universes, where statistical power is much higher.
+  \item Run the placebo with several MCTS seeds per set and with more sets (\(K=39\) halves the smallest attainable p-value), and add placebo runs for the LLM-only configuration.
+  \item Separate initial blueprints from feedback in controlled ablations, repeat with independently generated blueprint sets, and examine larger LLMs or further feedback rounds.
+  \item Rerun random search on the new seeds, extend the planted benchmark to more signals and IC \(0.2\), and measure time to first recovery without rotating blueprints.
+  \item Remove constant-only expressions from the grammar before evaluation so the budget is available to candidates that can be backtested.
+  \item Run the same protocol across several instruments, measuring per-instrument and combined outcomes under execution assumptions appropriate to each contract. Extend it to finer bar frequencies once the missing sessions are restored, and to cross-sectional universes where comparisons between instruments provide another source of evidence.
   \item Compare primitive operators with technical indicators, the question dropped from the proposal.
+  \item Add a correlation penalty to the reward to favour alphas weakly correlated with existing selected alphas and with the market. Combine several of the resulting alphas using a prespecified weighting rule, then evaluate the combined portfolio, its costs, and its correlation with market exposure under the same placebo and walk-forward protocol.
 \end{enumerate}
 
-%══════════════════════════════════════════════════════════════════════════════
+\section{Final Remarks}
+
+The full system can generate explicit formulas and trade them within a well-defined simulation. The supplementary run supports higher recovery of two familiar synthetic signals by LLM + MCTS than by MCTS only. The real-data evidence still does not establish a discovery on VN30F1M. The protocol records both findings and their limits, providing a basis for repeating the questions when the data, search or model change.
+
+
+%========================================================================
 \addcontentsline{toc}{chapter}{Bibliography}
 \begin{thebibliography}{99}
 
@@ -867,21 +1804,15 @@ The real walk-forward run used code at commit \code{9d58d63}; its freeze file is
 \begin{center}
 \begin{minipage}{0.92\textwidth}
 \footnotesize\setstretch{1.1}
+\begin{verbatim}
+python main.py walkforward placebo --system llm_mcts --blueprints <set>
+python main.py walkforward real --system <config> --blueprints <set>
+python main.py walkforward summary --system <config>
+python main.py rq1 summary
+python main.py rq1 summary --out-dir results/planted_rq1_ext
+\end{verbatim}
 \ifdsr
-\begin{verbatim}
-python main.py walkforward placebo --system llm_mcts --blueprints <set>
-python main.py walkforward real --system <config> --blueprints <set>
-python main.py walkforward summary --system <config>
-python main.py rq1 summary
-python deflated_sharpe.py
-\end{verbatim}
-\else
-\begin{verbatim}
-python main.py walkforward placebo --system llm_mcts --blueprints <set>
-python main.py walkforward real --system <config> --blueprints <set>
-python main.py walkforward summary --system <config>
-python main.py rq1 summary
-\end{verbatim}
+\noindent\verb|python deflated_sharpe.py|\par
 \fi
 \end{minipage}
 \end{center}

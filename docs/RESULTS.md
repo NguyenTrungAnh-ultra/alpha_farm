@@ -30,6 +30,51 @@ Phương pháp: [design/LLM_FEEDBACK](design/LLM_FEEDBACK.md#bài-cài-tín-hi�
 - IC 0 không tìm nhầm lần nào ở cả ba cấu hình.
 - A4 là A duy nhất nằm trong vùng của bộ blueprint ban đầu, nhưng LLM + MCTS tìm lại gần 0/10 ở IC 0.1.
 
+## Bài cài tín hiệu RQ1: chạy bổ sung 40 seed mới (A1, A2)
+
+Tiêu chí chốt trước khi chạy: [design/LLM_FEEDBACK](design/LLM_FEEDBACK.md#chạy-bổ-sung-40-seed-mới-cho-a1-và-a2). Tệp: `results/planted_rq1_ext/` (chỉ trên máy); lệnh `main.py rq1 summary --out-dir results/planted_rq1_ext`. Seed 11–50, 240/240 lượt, 100.000 vòng mỗi lượt. Phân tích **bổ sung**: kết quả chính ở mục trên giữ nguyên; A1, A2 và mốc 100.000 được chọn sau khi xem kết quả đầu, nên kết luận ở đây chỉ dựa trên seed mới. Đưa vào luận văn, trừ mục "Bỏ khuôn RATIO" (người dùng quyết 2026-12-23).
+
+**Vòng phản hồi (120 lượt LLM + MCTS):** 5/120 rơi về bộ ban đầu (`context_length` 4, `all_rejected` 1), dưới trần 12; 53/120 cần thử lại, tổng 74 lần bị cắt.
+
+**Hai câu hỏi đã hẹn trước** (tìm lại gần, |Spearman| ≥ 0.7 trong top-5, mốc 100.000):
+
+| Câu hỏi | So | Kết quả | p | Kết luận theo tiêu chí |
+|---|---|---|---|---|
+| RQ1a | LLM + MCTS với MCTS không LLM, IC 0.1, gộp A1 + A2 | 19/80 (23.8 % [15.8, 34.1]) so với 4/80 (5.0 % [2.0, 12.2]); chênh +18.8 điểm % [+8.0, +29.6] | 0.0012 (Fisher hai phía) | LLM + MCTS tìm lại nhiều hơn |
+| RQ2b, A2 | LLM + MCTS, IC 0.1 với IC 0 | 13/40 (32.5 % [20.1, 48.0]) so với 0/40 (0 % [0, 8.8]) | 0.00004, Holm 0.00008 | tìm lại được ở IC 0.1 |
+| RQ2b, A1 | như trên | 6/40 (15.0 % [7.1, 29.1]) so với 0/40 (0 % [0, 8.8]) | 0.0128, Holm 0.0128 | tìm lại được ở IC 0.1 |
+
+Khoảng trong ngoặc: Wilson 95 % cho tỉ lệ, Newcombe 95 % cho chênh lệch.
+
+**Chỉ mô tả, không đọc p:**
+
+- **Tìm lại gần theo mốc** (/40, IC 0.1; 10.000 / 25.000 / 50.000 / 75.000 / 100.000): A1 LLM + MCTS 3 / 3 / 5 / 6 / 6, MCTS không LLM 3 / 1 / 0 / 0 / 0; A2 LLM + MCTS 15 / 12 / 16 / 12 / 13, MCTS không LLM 9 / 6 / 5 / 4 / 4. Khoảng cách giãn ra theo ngân sách vì MCTS không LLM tụt dần; LLM + MCTS không tăng rõ sau vòng phản hồi (50.000 → 100.000: 21 → 19 trên 80).
+- **IC 0** (mốc 100.000, /40): LLM + MCTS 0 ở A1–A4; MCTS không LLM 0 ở A1, A3, A4 và 2 ở A2.
+- **Độ nhạy theo ngưỡng** (gộp A1 + A2, /80, LLM + MCTS / MCTS không LLM): 0.6: 34 / 11; 0.7: 19 / 4; 0.8: 10 / 3; 0.9: 5 / 3. Phần lớn lần tìm lại là công thức tương tự, không phải đúng A.
+- **Lượt cùng seed không độc lập** (A1, A2 và hai cấu hình dùng chung một hoán vị; kiểm thêm sau khi xem kết quả): so theo cặp seed, LLM + MCTS hơn ở 14 seed, bằng ở 26, kém ở 0; hoán vị dấu theo seed p ≈ 0.0001, bootstrap theo seed [+11, +28] điểm %.
+
+**Giới hạn khi đọc:**
+
+- MCTS không LLM bắt đầu từ ba khuôn trống, LLM + MCTS từ 20 blueprint viết sẵn cộng vòng phản hồi. Phép so đo cả gói, không tách được phần nào đến từ blueprint ban đầu, phần nào từ vòng phản hồi. Chỉ một bộ 20 blueprint được dùng.
+- Không chạy lại tìm ngẫu nhiên. Ở lần đầu nó tìm lại 4/20 (A1 4/10, A2 0/10) so với 7/20 của LLM + MCTS, nên chưa thể nói LLM + MCTS hơn lấy mẫu ngẫu nhiên.
+- Chỉ nói về hai tín hiệu quen thuộc, IC 0.1, chuỗi giả; không nói gì về lãi trên dữ liệu thật. Walk-forward và placebo không đổi.
+- **Khuôn RATIO lỗi làm yếu bên MCTS không LLM.** Khuôn này chỉ vào lệnh theo ngưỡng 20–80, trong khi công thức được chọn có giá trị ≤ 1, nên nó bỏ qua giá trị của alpha: vào lệnh một chiều ở số ít nến công thức tính được, đứng ngoài phần còn lại (trung vị 95 % số nến). MCTS không LLM dành 1/3 ngân sách cho khuôn này; đo lại 16 lượt (seed 11–18, IC 0.1, top-5 trùng khớp bản gốc): 31/80 công thức top-5 thuộc khuôn RATIO, có mặt ở 8/16 lượt, chiếm cả 5 chỗ ở 5/16 lượt. LLM + MCTS gần như không dùng: 0/20 blueprint ban đầu, 9/1.096 blueprint phản hồi (prompt dặn tránh gốc RATIO). Ảnh hưởng lên chênh lệch RQ1a: mục dưới.
+
+### Bỏ khuôn RATIO ở MCTS không LLM
+
+Phân tích sau khi xem kết quả, chỉ để giải thích, không đọc p; cách đọc chốt trước khi chạy: [design/LLM_FEEDBACK](design/LLM_FEEDBACK.md#tách-ảnh-hưởng-của-khuôn-ratio). Tệp: `results/planted_rq1_noratio/` (chỉ trên máy). 80 lượt, cùng seed, β, dữ liệu và tổng 100.000 vòng với bản đủ ba khuôn.
+
+| Tìm lại gần, IC 0.1, mốc 100.000 | A1 (/40) | A2 (/40) | Gộp (/80) | Wilson 95 % |
+|---|---|---|---|---|
+| LLM + MCTS | 6 | 13 | 19 (23.8 %) | [15.8, 34.1] |
+| MCTS không LLM, bỏ khuôn RATIO | 0 | 7 | 7 (8.8 %) | [4.3, 17.0] |
+| MCTS không LLM, đủ ba khuôn | 0 | 4 | 4 (5.0 %) | [2.0, 12.2] |
+
+- **LLM + MCTS trừ bản bỏ khuôn: +15.0 điểm % [+3.5, +26.3]** (Newcombe 95 %; bootstrap theo seed [+6, +25]). Khoảng nằm trên 0: lợi thế của LLM + MCTS còn lại sau khi bỏ khuôn hỏng.
+- Bản bỏ khuôn trừ bản đủ khuôn: +3.8 điểm % [−4.7, +12.5]. Ước lượng điểm: khuôn hỏng giải thích 3 trong 15 lượt chênh, nhưng khoảng rộng nên phần này chưa đo được chính xác.
+- Theo mốc (/80, 10.000 / 25.000 / 50.000 / 75.000 / 100.000): LLM + MCTS 18 / 15 / 21 / 18 / 19; bỏ khuôn 16 / 10 / 6 / 6 / 7; đủ khuôn 12 / 7 / 5 / 4 / 4. Hai bên gần nhau ở 10.000 vòng; MCTS không LLM tụt dần kể cả khi bỏ khuôn hỏng.
+- Theo ngưỡng (/80, LLM + MCTS / bỏ khuôn / đủ khuôn): 0.6: 34 / 12 / 11; 0.7: 19 / 7 / 4; 0.8: 10 / 2 / 3; 0.9: 5 / 2 / 3.
+
 ## Bài cài tín hiệu (hệ thống sinh một lần, bộ blueprint cũ)
 
 Phương pháp: [design/PLANTED_SIGNAL](design/PLANTED_SIGNAL.md). Tệp: `results/planted_window1/` (`runs.csv`, `oracle.csv`, `summary.csv`, `positions_vs_a.json`).
@@ -77,6 +122,90 @@ Phương pháp: [design/WALK_FORWARD](design/WALK_FORWARD.md). Tệp: `results/w
 - Số lệnh lần thật LLM + MCTS 509, placebo 48 (chưa giải thích).
 - Vòng phản hồi lần thật: 2/35 rơi về (`context_length`), 17/35 cần thử lại. Lỗi chấm 10.6 % (MCTS không LLM 8.2 %).
 - **DSR (phụ, tuỳ chọn; [cách tính](design/WALK_FORWARD.md#dsr-phụ-tuỳ-chọn)):** N = 18 chuỗi thật, SR0 = 0.89 (năm). Không chuỗi nào có DSR ≥ 0.95. Cao nhất: LLM không tìm 0.65 (PSR so 0 là 0.98), MCTS không LLM seed 4 0.58, tìm ngẫu nhiên seed 3 0.54; LLM + MCTS seed 1 0.35. Lợi suất ngày đuôi dày (độ nhọn 6.8–41). Tệp `results/walkforward/dsr.csv`.
+
+### Mô tả chi tiết lần chạy thật
+
+Tính 2026-12-22 từ `returns.csv` đã đóng băng, không chạy lại gì. Mọi số ở mục này chỉ để mô tả, không có kiểm định. Lợi suất ngày tính trên vốn ban đầu nên cộng dồn được; lợi suất năm = trung bình ngày × 252; biến động = độ lệch chuẩn ngày (ddof 1) × √252; sụt lớn nhất = mức giảm sâu nhất của lợi suất cộng dồn so với đỉnh trước đó, tính bằng % **vốn ban đầu** (cùng cách với trang `/results/walkforward`).
+
+| Cấu hình (chuỗi trung bình) | Lợi suất / năm (%) | Biến động / năm (%) | Sụt lớn nhất (%) | Lợi suất cả kỳ (%) | Ngày dương (%) | ρ với mua và giữ |
+|---|---|---|---|---|---|---|
+| LLM + MCTS | 2.5 | 5.6 | −8.3 | 8.6 | 52.0 | 0.07 |
+| MCTS không LLM | 1.6 | 4.0 | −7.1 | 5.6 | 50.3 | 0.20 |
+| Tìm ngẫu nhiên | 2.7 | 5.9 | −9.3 | 9.5 | 51.8 | 0.32 |
+| LLM không tìm | 8.4 | 7.7 | −10.3 | 29.3 | 52.3 | 0.25 |
+| Mua và giữ | 10.5 | 15.6 | −25.2 | 36.4 | 55.1 | 1.00 |
+| TSMOM | 1.2 | 15.6 | −45.1 | 4.2 | 51.2 | −0.07 |
+
+- **LLM + MCTS theo seed (1–5):** lợi suất năm 4.5 / 1.4 / 1.6 / 3.3 / 1.6 %; biến động 6.6 / 6.6 / 7.1 / 7.1 / 6.0 %; sụt lớn nhất −7.5 / −12.3 / −10.7 / −12.8 / −7.6 %; ρ với mua và giữ 0.09 / 0.09 / 0.04 / 0.13 / −0.05.
+- **ρ giữa các seed** (trung bình, nhỏ nhất–lớn nhất của 10 cặp): LLM + MCTS 0.62 (0.52–0.71); MCTS không LLM 0.32 (0.09–0.57); tìm ngẫu nhiên 0.57 (0.31–0.92).
+
+**Sharpe theo cửa sổ, trung bình qua seed** (số ngày: 129 / 121 / 128 / 120 / 130 / 119 / 130):
+
+| Cấu hình | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| LLM + MCTS | 1.01 | −0.17 | −0.02 | −0.07 | 0.79 | −1.03 | 1.05 |
+| MCTS không LLM | 0.73 | −1.12 | 0.05 | −0.12 | 1.05 | −1.24 | 1.20 |
+| Tìm ngẫu nhiên | 1.15 | −0.01 | 0.15 | −0.06 | −0.54 | −0.73 | 0.39 |
+| LLM không tìm | 2.41 | −0.05 | 0.08 | −0.72 | 0.71 | −0.88 | 3.98 |
+| Mua và giữ | −1.43 | 1.02 | 0.04 | 1.30 | 0.68 | 0.84 | 2.45 |
+| TSMOM | −0.66 | −3.08 | −0.55 | 0.97 | −0.50 | 1.16 | 2.05 |
+
+- MCTS không LLM không có lệnh nào ở 3 ô (cửa sổ 4 seed 2; cửa sổ 6 seed 2 và 4): Sharpe không xác định, nên trung bình cửa sổ 4 lấy trên 4 seed, cửa sổ 6 trên 3 seed.
+- Lợi suất từng cửa sổ của chuỗi trung bình (%), 1 → 7: LLM + MCTS 4.6 / −0.5 / 0.1 / −0.4 / 1.3 / −2.1 / 5.5; MCTS không LLM 2.1 / −2.5 / 0.0 / 0.1 / 2.1 / −2.1 / 5.8; tìm ngẫu nhiên 5.8 / 0.1 / 0.4 / −0.1 / −2.8 / −1.6 / 7.7; LLM không tìm 13.3 / −0.2 / 0.3 / −2.0 / 1.4 / −2.7 / 19.2; mua và giữ −14.5 / 6.3 / 0.3 / 7.6 / 3.5 / 5.6 / 27.7; TSMOM −7.2 / −17.2 / −4.1 / 5.4 / −2.5 / 7.7 / 22.2.
+
+**LLM + MCTS, Sharpe từng seed trong từng cửa sổ:**
+
+| Seed | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| 1 | 1.12 | −0.12 | 0.84 | −0.07 | 2.75 | −1.94 | 2.25 |
+| 2 | 0.65 | −0.93 | −0.44 | −0.53 | 0.78 | −0.34 | 2.00 |
+| 3 | 1.58 | −0.03 | 0.07 | −0.94 | −0.54 | −0.21 | 0.36 |
+| 4 | 0.92 | 0.05 | −0.49 | −0.03 | −0.08 | −1.25 | 2.59 |
+| 5 | 0.77 | 0.20 | −0.09 | 1.22 | 1.06 | −1.41 | −1.95 |
+
+**ρ giữa các chuỗi trung bình:**
+
+| | LLM + MCTS | MCTS không LLM | Ngẫu nhiên | LLM không tìm | Mua và giữ | TSMOM |
+|---|---|---|---|---|---|---|
+| LLM + MCTS | 1.00 | 0.81 | 0.79 | 0.65 | 0.07 | −0.07 |
+| MCTS không LLM | | 1.00 | 0.71 | 0.53 | 0.20 | −0.11 |
+| Tìm ngẫu nhiên | | | 1.00 | 0.71 | 0.32 | −0.02 |
+| LLM không tìm | | | | 1.00 | 0.25 | −0.06 |
+| Mua và giữ | | | | | 1.00 | −0.07 |
+
+- **Trộn 50/50 LLM + MCTS với mua và giữ** (LLM + MCTS được co giãn cho cùng biến động với mua và giữ, dùng biến động của **cả kỳ** nên có nhìn trước; không có placebo cho phép trộn): chuỗi trung bình Sharpe 0.76, sụt lớn nhất −15.8 %; seed 1–5: 0.92 / 0.59 / 0.62 / 0.75 / 0.68 (mua và giữ riêng: 0.67, −25.2 %). 2 / 5 seed thấp hơn mua và giữ.
+
+**Placebo, thêm mô tả:**
+- Sharpe 19 bộ, xếp giảm dần: 1.04 / 0.74 / 0.68 / 0.56 / 0.33 / 0.13 / 0.11 / −0.22 / −0.32 / −0.38 / −0.40 / −0.42 / −0.54 / −0.57 / −0.61 / −0.63 / −0.71 / −0.73 / −0.94 (bộ thứ ba 0.676 < lần thật 0.680).
+- Biến động năm của chuỗi placebo: trung bình 1.3 % (0.6–3.1), so với 6.6 % của lần thật seed 1; khớp với chênh số lệnh (48 so với 509). Sharpe không phụ thuộc quy mô vị thế, nhưng hai bên giao dịch ở mức độ khác hẳn nhau.
+- Sharpe từng cửa sổ của placebo, trung bình 1 → 7: −0.06 / −0.02 / −0.25 / −0.01 / −0.03 / −0.37 / −0.19; độ lệch chuẩn 1.39 / 1.92 / 1.44 / 1.22 / 1.53 / 1.43 / 1.16; 2 / 133 cửa sổ không có Sharpe.
+
+### Mô tả chi tiết bài cài tín hiệu RQ1
+
+Từ `summary.csv`, chỉ để mô tả.
+
+**Tìm lại gần ở IC 0.1 theo mốc ngân sách** (/10; 10.000 / 25.000 / 50.000 / 75.000 / 100.000):
+
+| A | LLM + MCTS | MCTS không LLM | Tìm ngẫu nhiên |
+|---|---|---|---|
+| A1 | 1 / 2 / 2 / 2 / 2 | 0 / 0 / 1 / 1 / 2 | 3 / 4 / 4 / 4 / 4 |
+| A2 | 7 / 6 / 4 / 5 / 5 | 1 / 1 / 1 / 1 / 1 | 0 / 2 / 0 / 1 / 0 |
+| A3 | 1 / 2 / 2 / 0 / 0 | 2 / 1 / 0 / 2 / 1 | 2 / 3 / 2 / 3 / 3 |
+| A4 | 2 / 0 / 0 / 0 / 0 | 1 / 0 / 0 / 0 / 0 | 1 / 1 / 1 / 1 / 1 |
+
+**\|ρ_S\| lớn nhất với A trong top-5, trung bình 10 seed, mốc 100.000** (IC 0 / 0.05 / 0.1):
+
+| A | LLM + MCTS | MCTS không LLM | Tìm ngẫu nhiên |
+|---|---|---|---|
+| A1 | 0.13 / 0.21 / 0.35 | 0.13 / 0.15 / 0.30 | 0.12 / 0.16 / 0.46 |
+| A2 | 0.33 / 0.50 / 0.66 | 0.17 / 0.19 / 0.32 | 0.23 / 0.53 / 0.63 |
+| A3 | 0.09 / 0.19 / 0.29 | 0.16 / 0.12 / 0.24 | 0.17 / 0.15 / 0.44 |
+| A4 | 0.11 / 0.24 / 0.26 | 0.10 / 0.18 / 0.17 | 0.16 / 0.15 / 0.36 |
+
+- **Khoảng Wilson 95 % của tỉ lệ tìm lại gần** (%): 0/10 [0, 28]; 1/10 [2, 40]; 2/10 [6, 51]; 3/10 [11, 60]; 4/10 [17, 69]; 5/10 [24, 76]; 3/20 [5, 36]; 7/20 [18, 57].
+- **Độ nhạy theo ngưỡng** (gộp A1 + A2, IC 0.1, 100.000 vòng, /20; tính lại 2026-12-22 từ `checkpoints.csv`; LLM + MCTS / MCTS không LLM / ngẫu nhiên): ngưỡng 0.7: 7 / 3 / 4; 0.8: 3 / 2 / 3; 0.9: 1 / 0 / 3. Riêng A2 của LLM + MCTS: 5 → 1 → 0 trên 10.
+- **Độ đa dạng bảng xếp hạng** (trung vị số biểu thức khác nhau trong top 100, mỗi lượt chạy đếm một lần, 90 lượt mỗi cấu hình, 10.000 → 100.000 vòng): LLM + MCTS 96 → 86; MCTS không LLM 96 → 30.5; tìm ngẫu nhiên 96 → 97.
+- **Độ đông của A trên đoạn tìm RQ1** (`planted_formulas.json`, 10.000 công thức ngẫu nhiên): A1 0.21 %, A2 0.17 %, A3 0.30 %, A4 0.36 %. Khác bảng ở mục "Độ đông của công thức cài" vì bảng đó dùng đoạn tìm dài hơn (tới 2022-06).
 
 ## Soát lại sau review Codex (2026-12-12)
 

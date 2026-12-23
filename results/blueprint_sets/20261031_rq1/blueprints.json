@@ -1,0 +1,82 @@
+[
+    {
+        "name": "HighVolMeanReversion",
+        "macro_blueprint": "not_(greater_than(ts_max(?), ts_mean(?)))"
+    },
+    {
+        "name": "PriceRangeKinematics",
+        "macro_blueprint": "sub(ts_max(?), ts_min(?))"
+    },
+    {
+        "name": "ZScoreRegimeDetector",
+        "macro_blueprint": "greater_than(ts_zscore(?), ts_rank(?))"
+    },
+    {
+        "name": "OpenCloseSpread",
+        "macro_blueprint": "sub(?, ?)"
+    },
+    {
+        "name": "PriceRankSignal",
+        "macro_blueprint": "mult(ts_mean(?), ts_rank(?))"
+    },
+    {
+        "name": "IndexArgmaxDiff",
+        "macro_blueprint": "ts_argmax(?)"
+    },
+    {
+        "name": "CorrelationArbitrage",
+        "macro_blueprint": "not_(equal(ts_corr(?), ts_rank(?)))"
+    },
+    {
+        "name": "ComplexDepthSignal",
+        "macro_blueprint": "mult(sub(ts_max(?), ts_min(?)), ts_rank(?))"
+    },
+    {
+        "name": "VolumeWeightedMean",
+        "macro_blueprint": "mult(ts_sum(?), ts_rank(?))"
+    },
+    {
+        "name": "DeviationCheck",
+        "macro_blueprint": "or_(less_than(ts_mean(?), ts_min(?)), greater_than(ts_max(?), ts_mean(?)))"
+    },
+    {
+        "name": "MeanReversionHighLow",
+        "macro_blueprint": "greater_than(ts_max(?), add(ts_mean(?), ts_min(?)))"
+    },
+    {
+        "name": "VolatilityWeightedSpread",
+        "macro_blueprint": "mult(add(ts_max(?), ts_min(?)), ts_zscore(?))"
+    },
+    {
+        "name": "MeanMinSum",
+        "macro_blueprint": "ts_sum(sub(ts_mean(?), ts_min(?)))"
+    },
+    {
+        "name": "PriceChangeKinematics",
+        "macro_blueprint": "sub(ts_sum(?), ts_mean(?))"
+    },
+    {
+        "name": "VolatilityRegimeMin",
+        "macro_blueprint": "ts_min(sub(ts_max(?), ts_mean(?)))"
+    },
+    {
+        "name": "CorrelationMeanScale",
+        "macro_blueprint": "mult(ts_corr(?), ts_mean(?))"
+    },
+    {
+        "name": "KinematicsAdd",
+        "macro_blueprint": "add(ts_max(?), ts_min(?))"
+    },
+    {
+        "name": "StatisticalMeanReversion",
+        "macro_blueprint": "ts_mean(add(?, ?))"
+    },
+    {
+        "name": "ZScoreLogic",
+        "macro_blueprint": "greater_than(ts_sum(?), ts_max(?))"
+    },
+    {
+        "name": "VolumeCorrelationRank",
+        "macro_blueprint": "mult(add(ts_max(?), ts_min(?)), ts_rank(?))"
+    }
+]
