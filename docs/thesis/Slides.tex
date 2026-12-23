@@ -243,9 +243,9 @@ The first is a placebo. I shuffle the bar returns and rebuild the prices. The di
 
 The second is the opposite: a planted signal. I take shuffled returns and add a known formula A, with a controlled strength. The strength is the IC: zero, 0.05 or 0.1. Then I check whether the system finds A again. I count it as recovered when one of the final five formulas has a rank correlation of at least 0.7 with A.
 
-I used four planted formulas, with ten random seeds for each case.
+The first run used four planted formulas, with ten random seeds per case.
 
-In all experiments, three searches are compared under the same budget: LLM plus MCTS, MCTS alone, and random search.}
+The first run and the real-data comparison used three searches under the same budget: LLM plus MCTS, MCTS only, and random search.}
 
 % ───────────────────────────── 8
 \begin{frame}{RQ2: the real result lies inside the placebo distribution}
@@ -284,7 +284,7 @@ There are two more things to notice. First, the average of the placebo runs is m
 Without the placebo runs, I could easily have reported 0.68 as a success.}
 
 % ───────────────────────────── 9
-\begin{frame}{RQ1: on planted signals, the LLM gave no detectable gain}
+\begin{frame}{RQ1: first run inconclusive, more recoveries on new seeds}
 \begin{columns}[c]
 \column{0.60\textwidth}
 \begin{tikzpicture}
@@ -303,26 +303,28 @@ Without the placebo runs, I could easily have reported 0.68 as a success.}
 \legend{LLM + MCTS,MCTS only,Random search}
 \end{axis}
 \end{tikzpicture}\\[-1mm]
-\src{Runs out of 10 that recovered $A$, at IC 0.1 and full budget.}
+\src{First run: recoveries out of 10, IC 0.1, full budget.}
 \column{0.37\textwidth}
-\textbf{RQ1: with vs without LLM}\\[1mm]
+\textbf{First run (chart)}\\[1mm]
 {\small Classical (A1 + A2): 7/20 vs 3/20\\
-Unusual (A3 + A4): 0/20 vs 1/20\\
-Four Fisher tests: Holm $p \ge 0.94$}\\[4mm]
-\textbf{RQ2: what is detectable}\\[1mm]
-{\small Only A2: 5/10 at IC 0.1, 0/10 at IC 0\\
-$p = 0.016$ nominal, 0.065 after Holm\\[1mm]
-No signal is detected at IC 0.05}
+Four primary tests: Holm $p \ge 0.94$}\\[3mm]
+\textbf{Supplementary: new seeds}\\[1mm]
+{\small RQ1a: 19/80 vs 4/80\\
+23.8\% vs 5.0\%; $p=0.0012$\\[1mm]
+RQ2b: A1 6/40; A2 13/40\\
+Holm $p=0.013$; $p<0.001$}\\[3mm]
+{\footnotesize Two complete configurations;\\
+no detected real-data advantage.}
 \end{columns}
 \end{frame}
-\say{1:40 (total 10:35)}{%
-Next, the planted signals. Each group is one hidden formula. A1 and A2 are classical signals; A3 and A4 are unusual ones, drawn at random. The number is how many runs out of ten found the signal, at the strongest level, IC 0.1.
+\say{1:50 (total 10:45)}{%
+Next, the planted signals. The chart shows the first run, with ten seeds per case at IC 0.1. A1 and A2 are familiar formulas; A3 and A4 are unusual ones. For the familiar pair, blue against orange is seven against three out of twenty. None of the four primary tests detected a difference; all Holm p-values are at least 0.94. Random search, in grey, does as well or better on three of the four signals.
 
-For RQ1, compare blue with orange: with and without the LLM. For classical signals it is seven against three out of twenty. For unusual signals it is zero against one. I planned four Fisher tests in advance, and none is significant. After the Holm correction for multiple tests, the smallest p-value is 0.94. Random search, in grey, does as well or better on three of the four signals.
+I then fixed two questions and their tests before a supplementary run on forty new seeds. The signals and final checkpoint were chosen after the first run, so I keep the results separate.
 
-The blue bar for A2 looks good, but it depends on my threshold. With 0.8 in place of 0.7, it falls from five to one.
+On the new seeds, LLM plus MCTS recovered nineteen out of eighty, against four for MCTS only. The p-value is 0.0012. Both A1 and A2 pass the detection test, with six and thirteen recoveries out of forty. A miss is still the usual outcome.
 
-For RQ2, A2 is the only signal detected: five out of ten, against zero when there is no signal. The nominal p-value is 0.016, but 0.065 after correction, so this is suggestive, not proven. At IC 0.05, nothing is detected.}
+These are complete configurations: twenty written blueprints plus feedback, against single open slots under three templates. Recovery does not clearly rise after feedback; the gap widens as MCTS only loses recoveries. Random search was not rerun, and these synthetic results do not change the real-data answer.}
 
 % ───────────────────────────── 10
 \begin{frame}{RQ1: on real data, the three searches cannot be told apart}
@@ -352,29 +354,29 @@ For RQ2, A2 is the only signal detected: five out of ten, against zero when ther
 {\small LLM + MCTS \hfill 0.44\\
 MCTS only \hfill 0.40\\
 Random search \hfill 0.46}\\[4mm]
-\textbf{With minus without LLM}\\[1mm]
+\textbf{Difference from MCTS only}\\[1mm]
 {\small $+0.04$, 95\% CI $[-0.58,\ 0.67]$}\\[4mm]
 {\small Every such interval contains 0.\\[1mm]
 LLM only reached 1.10, but it is one selection with no placebo runs.}
 \end{columns}
 \end{frame}
-\say{1:10 (total 11:45)}{%
-On real data the picture is the same. Each dot is one random seed; the diamond is the mean of the five seeds.
+\say{1:10 (total 11:55)}{%
+On real data, no advantage is detected. Each dot is one random seed; the diamond is the mean of the five seeds.
 
 The three searches end at 0.44, 0.40 and 0.46. The spread between seeds of one method is much larger than the difference between methods. For example, MCTS alone goes from minus 0.40 to 0.99.
 
-The difference between using the LLM and not using it is only 0.04, and the confidence interval goes from about minus 0.6 to plus 0.7. All the other intervals also contain zero.
+The difference between the two MCTS configurations is only 0.04, and the confidence interval goes from about minus 0.6 to plus 0.7. All the other intervals also contain zero.
 
 You may notice the LLM without search, at 1.10. I do not claim this as a finding. It is a single selection, it has no placebo runs, and most of its return comes from only two of the seven windows.}
 
 % ───────────────────────────── 11
-\begin{frame}{The result is ``not detected'', not ``proven useless''}
+\begin{frame}{Real data: no detected advantage, with limited power}
 \begin{columns}[T]
 \column{0.47\textwidth}
 \begin{block}{What the evidence supports}
 \begin{itemize}
 \item No evidence that the system finds more than chance on VN30F1M
-\item No detectable effect of LLM guidance
+\item Higher recovery of familiar synthetic signals in the supplementary comparison
 \item Large selection bias: noise alone can give a Sharpe ratio above 1
 \end{itemize}
 \end{block}
@@ -391,36 +393,36 @@ You may notice the LLM without search, at 1.10. I do not claim this as a finding
 \textbf{Why:} 877 days give a Sharpe standard error of about $\sqrt{252/877}\approx 0.54$.\\[1mm]
 \src{Standard error of the Sharpe ratio: Lo (2002).}
 \end{frame}
-\say{0:50 (total 12:35)}{%
-I want to be careful with the conclusion. The result is "not detected". It is not "proven useless".
+\say{0:50 (total 12:45)}{%
+The real-data result remains negative. There is no evidence that the system finds more than chance on this contract, or that LLM plus MCTS performs better than the other searches.
 
-The evidence says that the system does no better than chance on this contract, and that the LLM has no effect I can measure.
+The supplementary run does show higher recovery of two familiar synthetic signals by LLM plus MCTS. It does not establish a trading profit.
 
-But my data are limited. With 877 days, the standard error of a Sharpe ratio is about 0.54. So differences of about 0.6 could still exist. Signals weaker than IC 0.1 would also be missed. And I tested only one small LLM, one market and one bar size.}
+With 877 days, the standard error of a Sharpe ratio is about 0.54. Differences of about 0.6 could still exist. Weaker signals may also be missed. I tested one small LLM, one market and one bar size.}
 
 % ───────────────────────────── 12
 \begin{frame}{Conclusion: the protocol is the main contribution}
 \begin{enumerate}
-\item \textbf{RQ1:} no detectable gain from the LLM, on planted signals or on real data
-\item \textbf{RQ2:} Sharpe 0.68 with $p=0.15$; one of four planted signals nominally detected
+\item \textbf{RQ1:} primary tests detected no difference; supplementary recovery 23.8\% vs 5.0\%; no detected real-data advantage
+\item \textbf{RQ2:} Sharpe 0.68, $p=0.15$; A1 and A2 detectable at IC 0.1, but usually missed
 \item \textbf{Contribution:} a frozen protocol that calibrates a whole discovery procedure on one instrument, with placebo and planted-signal controls
 \end{enumerate}
 \vfill
 \textbf{Next steps}
 \begin{itemize}
 \item More placebo sets and seeds, and placebo runs for ``LLM only''
-\item Larger LLMs and more feedback rounds
+\item Separate blueprints from feedback; rerun random search on new seeds
 \item Markets with many instruments, where statistical power is higher
 \end{itemize}
 \vfill
 \begin{center}\color{navy}\textbf{Without the controls, 0.68 could have been reported as a discovery.}\end{center}
 \end{frame}
-\say{0:50 (total 13:25)}{%
-To conclude. For RQ1, I found no detectable gain from the LLM. For RQ2, the Sharpe ratio of 0.68 is not significant, and one planted signal out of four was nominally detected.
+\say{0:50 (total 13:35)}{%
+For RQ1, the primary tests detected no difference. The supplementary run found higher recovery by LLM plus MCTS: 23.8 against 5 percent. No real-data advantage was detected. For RQ2, Sharpe 0.68 has a p-value of 0.15. Both familiar planted signals are detectable at IC 0.1, but usually missed.
 
-The main contribution is the protocol. It is frozen in advance, it repeats the whole procedure on placebo data, and it checks the procedure with known signals.
+The main contribution is the protocol: freeze the system, repeat the whole procedure on placebo data, and check recovery of known signals.
 
-The next steps are more placebo runs, larger language models, and markets with many instruments.
+Next, separate initial blueprints from feedback and rerun random search on new seeds.
 
 If you remember one thing: without these controls, I could have reported 0.68 as a discovery.}
 
@@ -433,7 +435,7 @@ If you remember one thing: without these controls, I could have reported 0.68 as
 {\small Source code: \url{https://github.com/NguyenTrungAnh-ultra/alpha_farm}}
 \vfill
 \end{frame}
-\say{0:05 (total 13:30)}{%
+\say{0:05 (total 13:40)}{%
 Thank you for listening. I am happy to take your questions.}
 
 % ═════════════════════════════ Backup slides for questions
@@ -461,7 +463,7 @@ TSMOM & 0.08 & & & & & 0.08 & $+0.37\ [-1.05, 1.75]$ & $-0.07$ \\
 \end{itemize}
 \end{frame}
 
-\begin{frame}{Backup 2. Planted-signal tests in full}
+\begin{frame}{Backup 2. Planted-signal tests, first run}
 \begin{columns}[T]
 \column{0.53\textwidth}
 \centering\small\setlength{\tabcolsep}{4.5pt}
@@ -497,6 +499,36 @@ $|\rho_S|\ge$ & \textbf{LLM} & \textbf{MCTS} & \textbf{Random} \\
 \item At IC 0 and 100,000 evaluations, no configuration recovered any $A$; at 10,000, LLM + MCTS had two false recoveries
 \item Fills are one bar late, so the test measures recovery of the formula, not its profit
 \end{itemize}}
+\end{frame}
+
+\begin{frame}{Backup 2b. Planted-signal tests, supplementary run}
+\centering\small\setlength{\tabcolsep}{4.5pt}
+\textbf{Seeds 11--50, 100,000 evaluations, 95\% intervals in brackets}\\[2mm]
+\begin{tabular}{llll}
+\toprule
+\textbf{Test} & \textbf{LLM + MCTS, IC 0.1} & \textbf{Comparison} & $p$ \\
+\midrule
+RQ1a & 19/80; 23.8\% [15.8, 34.1] & MCTS only: 4/80; 5.0\% [2.0, 12.2] & 0.0012 \\
+RQ2b, A2 & 13/40; 32.5\% [20.1, 48.0] & IC 0: 0/40; 0\% [0, 8.8] & $<0.001$ \\
+RQ2b, A1 & 6/40; 15.0\% [7.1, 29.1] & IC 0: 0/40; 0\% [0, 8.8] & 0.013 \\
+\bottomrule
+\end{tabular}
+\vfill
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Threshold on $|\rho_S|$} & 0.6 & 0.7 & 0.8 & 0.9 \\
+\midrule
+LLM + MCTS / MCTS only, out of 80 & 34 / 11 & 19 / 4 & 10 / 3 & 5 / 3 \\
+\bottomrule
+\end{tabular}
+\vfill
+\raggedright
+\begin{itemize}
+\item Tests fixed before the run; signals and checkpoint chosen after the first run
+\item Two complete configurations are compared: blueprints and feedback are not separated
+\item Random search was not rerun: no claim that LLM + MCTS beats it
+\item Two familiar signals on synthetic paths: says nothing about profit on real data
+\end{itemize}
 \end{frame}
 
 \begin{frame}{Backup 3. The configurations compared}
@@ -579,11 +611,11 @@ Monthly direction correct & 48.6\% & 58.3\% (majority class) \\
 \item 0.68 is detected with power 50\%
 \item 1.03 is detected with power 80\%
 \end{itemize}
-\item Ten seeds per planted cell detect only large gaps, of the order of 6/10 against 1/10
+\item First planted run: 20 per side gave about 21\% power for 35\% vs 15\%; supplementary run: 40 new seeds for A1 and A2
 \item With $K=19$, the smallest possible placebo p-value is 0.05; $K=39$ would halve it
 \end{itemize}
 \vfill
-These numbers were computed before the real run. This is why RQ1 is measured mainly on planted signals and the real comparison is descriptive.
+The Sharpe calculations preceded the real run; the planted power calculation preceded the supplementary run. The real RQ1 comparison remains descriptive.
 \end{frame}
 
 \begin{frame}{Backup 7. Main changes since the proposal}
