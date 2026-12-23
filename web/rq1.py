@@ -1,7 +1,8 @@
 """
 Read-only view of the RQ1 results: the primary tests, recovery rate against budget, first touch of A, the blueprint
-coverage of A, and the descriptive walk-forward comparison. Files are opened for reading only; missing or
-half-written files give empty results (the pages show the pending state).
+coverage of A, the descriptive walk-forward comparison, and the three pre-set tests of the supplementary run.
+Files are opened for reading only; missing or half-written files give empty results (the pages show the pending
+state).
 """
 
 import math
@@ -10,10 +11,11 @@ from typing import Dict, List, Optional
 
 import pandas as pd
 
-from strategy_workflows.RunRQ1 import PRIMARY_IC
+from strategy_workflows.RunRQ1 import DETECTION_BUDGET, DETECTION_CONFIG, PRIMARY_IC
 from strategy_workflows.RunRQ1 import RUN_KEY
 from strategy_workflows.SearchConfigs import SYSTEMS, feedback_records, summarize_feedback
-from web.planted import RUNS_FILE, read_json, read_table, with_wilson
+from strategy_workflows.Statistics import fisher_p_greater, holm_adjust
+from web.planted import RUNS_FILE, read_json, read_summary, read_table, with_wilson
 
 PRIMARY_FILE = 'primary_tests.csv'
 TOUCH_FILE = 'first_touch.csv'
@@ -21,6 +23,8 @@ COVERAGE_FILE = 'coverage.json'
 COMPARISON_FILE = 'comparison.csv'
 WALKFORWARD_DIR = 'walkforward'
 CONFIG_ORDER = SYSTEMS
+# The signals the supplementary run repeats; they make up the 'classical' row of primary_tests.csv.
+SUPPLEMENT_SIGNALS = ('A1', 'A2')
 
 
 def _number(value) -> Optional[float]:
@@ -42,6 +46,43 @@ def read_primary(folder: str) -> List[Dict]:
                      'near_mcts_only': int(r['near_mcts_only']), 'n_mcts_only': int(r['n_mcts_only']),
                      'p_two_sided': _number(r['p_two_sided']), 'p_holm': _number(r['p_holm'])})
     return rows
+
+
+def read_supplement(folder: str) -> Dict:
+    """
+    The three tests fixed before the supplementary run, at PRIMARY_IC and DETECTION_BUDGET; empty when any of
+    their counts is missing.
+
+    `rq1a`: LLM + MCTS against MCTS only, A1 and A2 pooled, two-sided p as stored. It is the only test of its
+    question, so the Holm column of primary_tests.csv (a family including other budgets) does not apply.
+    `rq2b`: per signal, LLM + MCTS against IC 0, one-sided p, Holm-adjusted over these two tests only.
+    """
+    counts = ['near_llm_mcts', 'n_llm_mcts', 'near_mcts_only', 'n_mcts_only', 'p_two_sided']
+    frame = read_table(os.path.join(folder, PRIMARY_FILE), tuple(['budget', 'a_type'] + counts))
+    summary = read_summary(folder)
+    if frame.empty or summary.empty:
+        return {}
+    row = frame[(pd.to_numeric(frame['budget'], errors='coerce') == DETECTION_BUDGET) & (frame['a_type'] == 'classical')]
+    row = row[counts].apply(pd.to_numeric, errors='coerce').dropna()
+    if row.empty:
+        return {}
+    k1, n1, k2, n2 = (int(row[c].iloc[0]) for c in counts[:4])
+    if n1 <= 0 or n2 <= 0:
+        return {}
+    rq2b = []
+    for a in SUPPLEMENT_SIGNALS:
+        signal = near_at(summary, DETECTION_CONFIG, a, PRIMARY_IC, DETECTION_BUDGET)
+        base = near_at(summary, DETECTION_CONFIG, a, 0.0, DETECTION_BUDGET)
+        if signal is None or base is None or signal['n_runs'] <= 0 or base['n_runs'] <= 0:
+            return {}
+        p = fisher_p_greater(signal['near_count'], signal['n_runs'], base['near_count'], base['n_runs'])
+        rq2b.append({'a': a, 'signal': with_wilson(signal['near_count'], signal['n_runs']),
+                     'base': with_wilson(base['near_count'], base['n_runs']), 'p': p})
+    for test, adjusted in zip(rq2b, holm_adjust([t['p'] for t in rq2b])):
+        test['p_holm'] = adjusted
+    return {'rq1a': {'llm_mcts': with_wilson(k1, n1), 'mcts_only': with_wilson(k2, n2),
+                     'p': float(row['p_two_sided'].iloc[0])},
+            'rq2b': rq2b}
 
 
 def read_first_touch(folder: str) -> List[Dict]:

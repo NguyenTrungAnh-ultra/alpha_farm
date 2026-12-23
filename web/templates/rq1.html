@@ -28,6 +28,30 @@
 {% endif %}
 </div>
 
+<div class="tablebox">
+{% if supplement_rows %}
+{# The caption sits outside the scrolling box so that it wraps to the page width when the table is wider. #}
+<style>
+  #rq1-supplement-caption { font-size:13px; margin:6px 0; }
+  #rq1-supplement th, #rq1-supplement td.wrap { white-space:normal; }
+  #rq1-supplement td.wrap { min-width:160px; }
+</style>
+<p id="rq1-supplement-caption"><b>{{ cap.rq1_supplement.label }} — {{ cap.rq1_supplement.title }}.</b>{{ badge(cap.rq1_supplement.role) }} {{ t.RQ1_SUPPLEMENT_RQ }}
+  <span class="reading">{{ readings.supplement }}</span></p>
+<div class="scroll">
+<table id="rq1-supplement" aria-describedby="rq1-supplement-caption">
+  <tr>{% for head in t.RQ1_SUPPLEMENT_HEADERS %}<th{% if loop.index <= 2 %} class="left"{% endif %}>{{ head }}</th>{% endfor %}</tr>
+  {% for r in supplement_rows %}
+  <tr><td class="left">{{ r.question }}</td><td class="left wrap">{{ r.comparison }}</td><td>{{ r.first }}</td><td>{{ r.second }}</td>
+    <td>{{ r.p }}</td><td>{{ r.p_holm }}</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% else %}
+<p><b>{{ cap.rq1_supplement.label }} — {{ cap.rq1_supplement.title }}.</b>{{ badge(cap.rq1_supplement.role) }} {{ t.RQ1_SUPPLEMENT_PENDING }}</p>
+{% endif %}
+</div>
+
 <figure>
   {% if series %}<div class="panels">{% for name in series %}<div class="chartbox"><canvas id="c-budget-{{ name }}"></canvas></div>{% endfor %}</div>{% endif %}
   <figcaption><b>{{ cap.rq1_budget.label }} — {{ cap.rq1_budget.title }}.</b>{{ badge(cap.rq1_budget.role) }} {{ budget_rq }}

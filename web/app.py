@@ -1,7 +1,8 @@
 """
 FastAPI app of the read-only thesis web: one page per chapter, plus a machine-resources page.
 
-The app only reads the RQ1 planted-signal folder (planted.THESIS_PLANTED_DIR), the frozen walk-forward results
+The app only reads the two RQ1 planted-signal folders (planted.THESIS_PLANTED_DIR and SUPPLEMENT_PLANTED_DIR),
+the frozen walk-forward results
 and the frozen blueprint set under the results root. Prose lives in web/thesis.py, the diagram in web/pipeline.py.
 Pages:
     /                               overview and progress table
@@ -149,6 +150,9 @@ def create_app(results_root: Optional[str] = None, thesis_dir: Optional[str] = N
     def folder() -> str:
         return planted.thesis_dir(app.state.results_root)
 
+    def supplement() -> Dict:
+        return rq1.read_supplement(planted.supplement_dir(app.state.results_root))
+
     def placebo_view() -> Optional[Dict]:
         return placebo.placebo_view(placebo.read_summary(placebo.walkforward_dir(app.state.results_root)))
 
@@ -161,11 +165,13 @@ def create_app(results_root: Optional[str] = None, thesis_dir: Optional[str] = N
                 'planted_detection': bool(planted.read_detection(folder())),
                 'planted_summary': summary_ready,
                 'rq1_primary': bool(rq1.read_primary(folder())),
+                'rq1_supplement': bool(supplement()),
                 'rq1_summary': summary_ready,
                 'rq1_touch': bool(rq1.read_first_touch(folder())),
                 'coverage': bool(rq1.read_coverage(folder())),
                 'wf_comparison': bool(rq1.read_comparison(app.state.results_root)),
                 'wf_real': walkforward.read_results(app.state.results_root) is not None,
+                'frozen': walkforward.read_frozen(app.state.results_root) is not None,
                 'data': method.data_range() is not None,
                 'blueprint_set': method.blueprint_summary(app.state.results_root) is not None}
 
@@ -186,7 +192,12 @@ def create_app(results_root: Optional[str] = None, thesis_dir: Optional[str] = N
     def method_page(request: Request):
         blueprint_set = method.blueprint_summary(app.state.results_root)
         steps = thesis.feedback_steps(BudgetPlan(), blueprint_set['count'] if blueprint_set else None)
-        return render(request, 'method.html', 'method', **pipeline.build_view(availability()), intro=thesis.METHOD_INTRO,
+        real = walkforward.read_results(app.state.results_root)
+        commit = (walkforward.read_frozen(app.state.results_root) or {}).get('git_commit')
+        facts = {'frozen_commit': commit if isinstance(commit, str) else None,
+                 'oos_days': len(real['seed1_curve']) if real else None}
+        return render(request, 'method.html', 'method', **pipeline.build_view(availability(), facts),
+                      intro=thesis.METHOD_INTRO,
                       gantt=method.gantt_view(), windows_caption=thesis.WINDOWS_CAPTION, t=thesis, sci=thesis.sci,
                       blueprint_set=blueprint_set, config_rows=thesis.CONFIG_ROWS, feedback_steps=steps,
                       blueprint_reading=thesis.reading_blueprints(blueprint_set) if blueprint_set else '',
@@ -202,11 +213,13 @@ def create_app(results_root: Optional[str] = None, thesis_dir: Optional[str] = N
         detection = planted.read_detection(folder())
         rows = planted.near_rows_with_p(planted.near_rows(planted.read_summary(folder())))
         seeds = planted.seeds_per_cell(planted.read_summary(folder()))
+        extra = supplement()
         return render(
             request, 'planted.html', 'planted', t=thesis, formulas=formulas, detection=detection, rows=rows,
             chart=planted.near_chart(rows), a_kinds=planted.A_KINDS, budget=planted.DETECTION_BUDGET,
             config=planted.DETECTION_CONFIG, primary=thesis.metric_entry(thesis.PLANTED_PRIMARY, seeds),
-            primary_value=thesis.primary_value_planted(detection),
+            primary_value=thesis.primary_value_planted(detection, extra),
+            supplement_note=thesis.planted_supplement_note(extra),
             metric_rows=thesis.metric_rows(thesis.PLANTED_METRICS, seeds=seeds), near_definition=thesis.METRICS['near']['measures'],
             readings={'signals': thesis.reading_signals(formulas), 'detection': thesis.reading_detection(detection),
                       'table': thesis.reading_near_table(rows), 'figure': thesis.reading_near_figure(rows)})
@@ -254,15 +267,19 @@ def create_app(results_root: Optional[str] = None, thesis_dir: Optional[str] = N
         mark = BudgetPlan().phase_a
         seeds = planted.seeds_per_cell(summary)
         expressions = {f['name']: f['expression'] for f in planted.read_formulas(folder())}
+        extra = supplement()
         return render(
             request, 'rq1.html', 'rq1', t=thesis, primary_rows=primary_rows, series=series, coverage=coverage,
+            supplement=extra, supplement_rows=thesis.supplement_rows(extra),
             touch=touch, comparison=comparison, expressions=expressions, ic=rq1.PRIMARY_IC, mark=mark,
-            primary=thesis.metric_entry(thesis.RQ1_PRIMARY, seeds), primary_value=thesis.primary_value_rq1(primary_rows),
+            primary=thesis.metric_entry(thesis.RQ1_PRIMARY, seeds), primary_value=thesis.primary_value_rq1(primary_rows, extra),
             metric_rows=thesis.metric_rows(thesis.RQ1_METRICS, thesis.RQ1_ROLE_OVERRIDES, seeds=seeds),
-            design=thesis.rq1_design(seeds), feedback_reading=thesis.reading_feedback(rq1.read_feedback(folder())),
+            design=thesis.rq1_design(seeds),
+            feedback_reading=thesis.reading_feedback(rq1.read_feedback(folder()), first_run=True),
             chart={'series': series, 'mark': mark, 'labels': thesis.CONFIG_LABELS},
             budget_rq=thesis.RQ1_BUDGET_RQ.format(ic=rq1.PRIMARY_IC, mark=thesis.num(mark)),
             readings={'primary': thesis.reading_primary(primary_rows),
+                      'supplement': thesis.reading_supplement(extra),
                       'budget': thesis.reading_budget(series, rq1.PRIMARY_IC, mark),
                       'coverage': thesis.reading_coverage(coverage), 'touch': thesis.reading_touch(touch),
                       'walkforward': thesis.reading_walkforward(comparison)})

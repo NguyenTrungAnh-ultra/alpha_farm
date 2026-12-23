@@ -1,5 +1,6 @@
 """Read the frozen real walk-forward returns and derive the chapter's results."""
 
+import json
 from pathlib import Path
 from typing import Dict, Optional
 
@@ -30,6 +31,15 @@ def read_returns(path: Path) -> pd.DataFrame:
     if panel.index.get_level_values('date').has_duplicates or panel.isna().any(axis=None):
         return pd.DataFrame()
     return panel
+
+
+def read_frozen(results_root: str) -> Optional[Dict]:
+    """The freeze record of the real run; None when frozen.json is missing, unreadable or not a JSON object."""
+    try:
+        record = json.loads((Path(results_root) / 'walkforward' / 'frozen.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    return record if isinstance(record, dict) else None
 
 
 def equity_curve(returns: pd.Series) -> pd.Series:

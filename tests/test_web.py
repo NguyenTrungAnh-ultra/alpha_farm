@@ -320,7 +320,8 @@ def test_primary_reading_says_which_tests_pass_after_holm():
     reading = thesis.reading_primary(some)
     assert '2/2 phép có p Holm < 0.05' in reading
     assert 'A kinh điển ở 50.000, LLM + MCTS cao hơn' in reading and 'A lạ ở 50.000, LLM + MCTS thấp hơn' in reading
-    assert thesis.primary_value_rq1(some) == 'A kinh điển ở 50.000: p Holm = 0.040; A lạ ở 50.000: p Holm = 0.030'
+    assert thesis.primary_value_rq1(some) == ('Lần chạy đầu: A kinh điển ở 50.000: p Holm = 0.040; '
+                                              'A lạ ở 50.000: p Holm = 0.030')
 
 
 def test_budget_series_has_wilson_bands_per_config_and_a(results):
@@ -394,6 +395,124 @@ def test_rq1_page_with_only_signals_and_coverage_shows_the_rest_pending(tmp_path
 def test_rq1_page_without_any_file_is_pending(tmp_path):
     text = TestClient(web_app.create_app(str(tmp_path))).get('/results/rq1').text
     assert text.count('chưa có') >= 5 and 'Traceback' not in text
+
+
+# --------------------------------------------------------------------------- supplementary run
+
+# Near counts of the supplementary fixture out of 40 seeds per (configuration, A, IC) at the last budget.
+SUPPLEMENT_NEAR = {
+    ('llm_mcts', 'A1'): {0.0: 0, 0.1: 6}, ('llm_mcts', 'A2'): {0.0: 0, 0.1: 13},
+    ('mcts_only', 'A1'): {0.0: 0, 0.1: 0}, ('mcts_only', 'A2'): {0.0: 2, 0.1: 4},
+}
+
+
+def write_supplement(root, near_last=SUPPLEMENT_NEAR):
+    folder = root / web_planted.SUPPLEMENT_PLANTED_DIR
+    folder.mkdir(parents=True, exist_ok=True)
+    checkpoints = checkpoint_frame(near_last, seeds=40)
+    rq.summarize_checkpoints(checkpoints).to_csv(folder / 'summary.csv', index=False)
+    rq.primary_tests(checkpoints).to_csv(folder / 'primary_tests.csv', index=False)
+    return folder
+
+
+def supplement_table(text):
+    start = text.index('<b>Bảng 4.9')
+    return text[start:text.index('</table>', start)]
+
+
+def table_rows(table):
+    import re
+    return [re.findall(r'<td[^>]*>(.*?)</td>', row, flags=re.S) for row in re.findall(r'<tr><td.*?</tr>', table, flags=re.S)]
+
+
+def test_supplement_table_has_the_three_preset_tests_from_independent_counts(results):
+    write_supplement(results)
+    client = TestClient(web_app.create_app(str(results)))
+    text = client.get('/results/rq1').text
+    assert text.index('<b>Bảng 4.4') < text.index('<b>Bảng 4.9') < text.index('Hình 4.3 —')
+    rows = table_rows(supplement_table(text))
+    assert [r[0] for r in rows] == ['RQ1a', 'RQ2b', 'RQ2b']
+    pooled = fisher_exact([[19, 61], [4, 76]], alternative='two-sided')[1]
+    a1 = fisher_exact([[6, 34], [0, 40]], alternative='greater')[1]
+    a2 = fisher_exact([[13, 27], [0, 40]], alternative='greater')[1]
+    assert a2 < 0.0005 and a1 < 0.05
+    bounds = ['{:.2f} – {:.2f}'.format(*st.wilson_interval(k, n)) for k, n in ((19, 80), (4, 80))]
+    assert rows[0][2:] == [f'19/80 ({bounds[0]})', f'4/80 ({bounds[1]})', f'{pooled:.2g}', '—']
+    assert [rows[1][2].split()[0], rows[1][3].split()[0]] == ['6/40', '0/40']
+    assert rows[1][4:] == [f'{a1:.2g}', f'{a1:.2g}']
+    assert [rows[2][2].split()[0], rows[2][3].split()[0]] == ['13/40', '0/40']
+    assert rows[2][4:] == ['&lt; 0.001', '&lt; 0.001']           # Holm of the smaller p: 2 x a2, still below 0.001
+    result = web_rq1.read_supplement(str(results / web_planted.SUPPLEMENT_PLANTED_DIR))
+    assert [t['p_holm'] for t in result['rq2b']] == pytest.approx([a1, 2 * a2])
+    assert 'LLM + MCTS tìm lại gần nhiều hơn MCTS không LLM (19/80 so với 4/80' in text
+    assert 'A1 tìm lại được' in text and 'không gộp với Bảng 4.4' in text
+    assert '7/20' in text                                         # the first run's table is unchanged
+    overview = client.get('/').text
+    row = overview[overview.index('Bảng 4.9'):]
+    assert '✅ Xong' in row[:row.index('</tr>')]
+
+
+def test_supplement_table_leaves_out_the_other_budget_and_the_stored_holm(results):
+    folder = write_supplement(results)
+    frame = pd.read_csv(folder / 'primary_tests.csv')
+    at_50k = (frame['budget'] == 50_000) & (frame['a_type'] == 'classical')
+    frame.loc[at_50k, ['near_llm_mcts', 'near_mcts_only', 'p_two_sided']] = [33, 1, 0.0777]
+    frame.loc[frame['a_type'] == 'classical', 'p_holm'] = 0.0888
+    frame.to_csv(folder / 'primary_tests.csv', index=False)
+    text = TestClient(web_app.create_app(str(results))).get('/results/rq1').text
+    table = supplement_table(text)
+    for hidden in ('33/80', '0.078', '0.089', '50.000'):
+        assert hidden not in table
+    assert '19/80' in table
+
+
+def test_supplement_sentences_adapt_when_nothing_passes(results):
+    write_supplement(results, {key: {0.0: 0, 0.1: 2} for key in SUPPLEMENT_NEAR})
+    result = web_rq1.read_supplement(str(results / web_planted.SUPPLEMENT_PLANTED_DIR))
+    reading = thesis.reading_supplement(result)
+    assert 'không phân biệt được LLM + MCTS với MCTS không LLM (4/80 so với 4/80, p = 1)' in reading
+    assert 'nhiều hơn' not in reading and 'A1 chưa tách khỏi IC 0' in reading
+    assert 'tìm lại được' not in thesis.planted_supplement_note(result)
+
+
+def test_planted_page_adds_the_supplement_sentence_with_a_link(results):
+    write_supplement(results)
+    text = TestClient(web_app.create_app(str(results))).get('/results/planted').text
+    start = text.index('Chạy bổ sung trên seed mới')
+    assert text.index('<b>Bảng 4.2') < start < text.index('<b>Bảng 4.3')
+    sentence = text[start:text.index('</p>', start)]
+    assert 'A1 tìm lại được (6/40 so với 0/40, p Holm = 0.013)' in sentence
+    assert 'A2 tìm lại được (13/40 so với 0/40, p Holm &lt; 0.001)' in sentence
+    assert 'href="/results/rq1"' in sentence
+
+
+def cut_summary(folder):
+    lines = (folder / 'summary.csv').read_text().splitlines(True)
+    at = next(i for i, line in enumerate(lines) if line.startswith('llm_mcts,0.1,A2,100000,'))
+    (folder / 'summary.csv').write_text(''.join(lines[:at]) + 'llm_mcts,0.1,A2,100000,40')
+
+
+def cut_primary(folder):
+    text = (folder / 'primary_tests.csv').read_text()
+    at = text.index('100000,classical,0.1,') + len('100000,classical,0.1,19')
+    (folder / 'primary_tests.csv').write_text(text[:at])
+
+
+@pytest.mark.parametrize('damage', [
+    lambda folder: (folder / 'summary.csv').unlink(), lambda folder: (folder / 'primary_tests.csv').unlink(),
+    lambda folder: (folder / 'summary.csv').write_text(''), cut_summary, cut_primary],
+    ids=['no-summary', 'no-primary', 'empty-summary', 'cut-summary', 'cut-primary'])
+def test_supplement_with_missing_or_half_written_files_is_pending(results, damage):
+    damage(write_supplement(results))
+    client = TestClient(web_app.create_app(str(results)))
+    page = client.get('/results/rq1')
+    assert page.status_code == 200 and '<b>Bảng 4.9' in page.text
+    assert thesis.RQ1_SUPPLEMENT_PENDING.split('`')[0] in page.text and '19/80' not in page.text
+    planted_page = client.get('/results/planted')
+    assert planted_page.status_code == 200 and 'Chạy bổ sung' not in planted_page.text
+    overview = client.get('/').text
+    row = overview[overview.index('Bảng 4.9'):]
+    assert 'Chưa có kết quả' in row[:row.index('</tr>')]
 
 
 # --------------------------------------------------------------------------- placebo chapter
@@ -773,7 +892,8 @@ def write_walkforward_real(root):
 
 def test_diagram_statuses_follow_the_result_files(tmp_path):
     from web import pipeline
-    assert {k: v['status'] for k, v in pipeline.derived_states({}).items()} == {
+    nothing = pipeline.derived_states({})
+    assert {k: nothing[k]['status'] for k in pipeline.COMPARISON_NODES} == {
         'rq2_planted': 'todo', 'rq1': 'todo', 'rq2_placebo': 'todo'}
     planted_only = pipeline.derived_states({'planted_detection': True, 'rq1_primary': True})
     assert planted_only['rq2_planted']['status'] == 'done' and planted_only['rq1']['status'] == 'progress'
@@ -796,6 +916,86 @@ def test_diagram_statuses_follow_the_result_files(tmp_path):
     assert node_status(html, 'rq2_placebo') == 'done'
 
 
+def method_node(html, node_id):
+    """(status class, note) of one diagram node: the class from the drawing, the note from its detail card."""
+    import re
+    card = html[html.index(f'<div id="info-{node_id}"'):]
+    note = re.search(r'<span class="muted small">(.*?)</span>', card[:card.index('</h2>')])
+    return node_status(html, node_id), note.group(1) if note else ''
+
+
+FROZEN = {'git_commit': 'abcdef0123456789', 'reward_mode': 'sharpe'}
+
+
+@pytest.mark.parametrize('content, status, note, blueprint_note', [
+    (json.dumps(FROZEN), 'done', 'đã đóng băng, commit abcdef0', 'bộ 20 blueprint, đã đóng băng'),
+    ('{}', 'done', 'đã đóng băng', 'bộ 20 blueprint, đã đóng băng'),
+    (None, 'todo', '', 'bộ 20 blueprint, chờ đóng băng'),
+    ('{"git_commit": "abc', 'todo', '', 'bộ 20 blueprint, chờ đóng băng'),
+    ('[1, 2]', 'todo', '', 'bộ 20 blueprint, chờ đóng băng'),
+], ids=['present', 'no-commit', 'missing', 'broken', 'not-an-object'])
+def test_freeze_node_follows_frozen_json(tmp_path, content, status, note, blueprint_note):
+    (tmp_path / 'walkforward').mkdir()
+    if content is not None:
+        (tmp_path / 'walkforward' / 'frozen.json').write_text(content)
+    html = TestClient(web_app.create_app(str(tmp_path))).get('/method').text
+    assert method_node(html, 'freeze') == (status, note)
+    assert method_node(html, 'blueprints') == ('done', blueprint_note)
+
+
+def test_oos_and_search_nodes_wait_for_the_real_run(tmp_path):
+    html = TestClient(web_app.create_app(str(tmp_path))).get('/method').text
+    assert method_node(html, 'oos') == ('todo', '')
+    for node in ('mcts_a', 'feedback', 'mcts_b', 'trade'):
+        assert method_node(html, node) == ('done', 'mã xong')
+
+
+def test_oos_node_counts_the_days_of_the_real_run(real_walkforward):
+    html = TestClient(web_app.create_app(str(real_walkforward))).get('/method').text
+    days = len(web_walkforward.read_results(str(real_walkforward))['seed1_curve'])
+    assert method_node(html, 'oos') == ('done', f'đã chạy đúng một lần, {thesis.num(days)} ngày')
+    for node in ('mcts_a', 'feedback', 'mcts_b', 'trade'):
+        assert method_node(html, node) == ('done', 'đã chạy trên dữ liệu thật')
+
+
+def test_with_every_result_present_only_the_hmm_node_is_not_done():
+    from web import pipeline
+
+    class Everything(dict):
+        def get(self, key, default=None):
+            return True
+
+    view = pipeline.build_view(Everything(), {'frozen_commit': 'abcdef0123', 'oos_days': 877})
+    assert [n['id'] for n in view['nodes'] if n['status'] != 'done'] == ['hmm']
+    assert not [n['id'] for n in view['nodes'] if 'chờ' in n.get('note', '')]
+
+
+def test_diagram_reward_and_benchmark_details_match_the_runs():
+    from web import pipeline
+    details = {n['id']: ' '.join(n['details']) for n in pipeline.NODES}
+    assert 'tương quan lớn nhất' not in details['mcts_a'] and 'dưới 15 giao dịch' in details['mcts_a']
+    assert 'như cửa sổ 1' not in details['rq2_planted']
+    segments = Segments()
+    for bound in (segments.train_end, segments.search_end, segments.eval_end):
+        assert bound in details['rq2_planted']
+    assert 'Bảng 4.9' in details['rq2_planted']
+    rows = {r['label']: r for r in thesis.progress_rows({})}
+    assert rows['Chương 3']['status'] == 'done'
+
+
+def test_primary_boxes_name_the_first_run_and_add_the_supplement(results):
+    client = TestClient(web_app.create_app(str(results)))
+    for url in ('/results/planted', '/results/rq1'):
+        text = client.get(url).text
+        assert 'Lần chạy đầu: ' in text and 'Chạy bổ sung (Bảng 4.9)' not in text
+    write_supplement(results)
+    planted_text = client.get('/results/planted').text
+    assert ('Chạy bổ sung (Bảng 4.9): ở IC 0.1, A1 tìm lại được (p Holm = 0.013); '
+            'A2 tìm lại được (p Holm &lt; 0.001).') in planted_text
+    assert ('Chạy bổ sung (Bảng 4.9): ở IC 0.1, LLM + MCTS tìm lại gần nhiều hơn MCTS không LLM '
+            '(19/80 so với 4/80, p = 0.0012).') in client.get('/results/rq1').text
+
+
 def test_diagram_draws_the_feedback_round_and_the_rq1_edge():
     from web import pipeline
     ids = {n['id'] for n in pipeline.NODES}
@@ -808,7 +1008,7 @@ def test_diagram_draws_the_feedback_round_and_the_rq1_edge():
     by_id = {n['id']: n for n in pipeline.NODES}
     assert 'RQ1' in by_id['rq2_planted']['label'] and 'RQ2' in by_id['rq2_planted']['label']
     text = ' '.join(' '.join(by_id[i]['details']) for i in ('feedback', 'mcts_a', 'blueprints'))
-    assert thesis.num(BudgetPlan().phase_a) in text and thesis.num(16384) in text and '1 − tương quan lớn nhất' in text
+    assert thesis.num(BudgetPlan().phase_a) in text and thesis.num(16384) in text and 'IC lấy trên z-score' in text
     assert 'BlueprintGeneration.py' in text and 'GenerateStrategies' not in text
 
 
@@ -817,7 +1017,8 @@ def test_rq1_wording_is_the_planted_question_everywhere():
     rq1_text = pipeline.THESIS['rqs'][0]['text']
     assert 'sớm hơn hay chặn đường' in rq1_text and 'tốt hơn ngoài mẫu' not in rq1_text
     method = ' '.join(pipeline.THESIS['method'])
-    assert 'Kiểm định SPA' in method and 'dự kiến' in method
+    assert 'placebo thay cho kiểm định SPA' in method and 'dự kiến' not in method
+    assert 'Deflated Sharpe chỉ là phần bổ sung' in method
 
 
 def test_feedback_step_names_cap_retries_correction_and_fallback():
