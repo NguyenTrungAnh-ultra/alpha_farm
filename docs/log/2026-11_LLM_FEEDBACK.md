@@ -105,3 +105,23 @@ Tiêu chí và lệnh: [LLM_FEEDBACK](../design/LLM_FEEDBACK.md#chạy-bổ-sung
 - Ollama 0.40.0. `ollama list` có hai dòng `qwen3.5:4b`, ID `3c3adf637187` và `96f38c742e0a`: cùng một manifest `qwen3.5/4b`, ghi 2026-10-31 15:58 lúc Ollama đổi định dạng (`local compat GGUF migration` trong log), trước bộ blueprint RQ1 (20:46 cùng ngày).
 - Không bị xoá hay tải lại: log server từ 2026-10-28 không có lệnh `/api/delete`, `/api/pull`; ba blob trọng số (`81fb60c7…`, `d324d8d0…`, `db3830bf…`) có SHA-256 khớp tên.
 - Model dẫn xuất `alpha_farm_qwen3_5_4b` được lệnh chạy tạo lại từ `Modelfile` mỗi lần khởi động, như lần đầu.
+
+## 2026-12-23 — chạy bổ sung 40 seed A1, A2: xong
+
+2026-12-22 22:01 → 2026-12-23 10:18 (12 giờ 17 phút, 6 worker, không dừng giữa chừng; ước trước ≈ 15 giờ). Trung bình mỗi lượt: LLM + MCTS 28 phút, MCTS không LLM 8 phút. Số: [RESULTS](../RESULTS.md#bài-cài-tín-hiệu-rq1-chạy-bổ-sung-40-seed-mới-a1-a2).
+
+- Thứ tự như đã hẹn: đủ 240 ô, không trùng → đếm lượt rơi về (5/120, trần 12) → mới xem tỉ lệ tìm lại.
+- `main.py rq1 summary` và script tính lại độc lập từ `checkpoints.csv` (Fisher từ phân bố siêu bội, Wilson, Newcombe, Holm) khớp nhau; script đó chạy trên `results/planted_rq1/` cũng ra đúng 7/20, 3/20, p = 0.273 đã ghi.
+- Kết quả ngược với lần đầu ở mức kết luận (lần đầu p = 0.273), nhưng cùng chiều và cỡ chênh gần nhau: +20 điểm % ở 10 seed đầu, +18.8 ở 40 seed mới. Lần đầu thiếu lượt để phân biệt.
+- **Khuôn RATIO:** `runs.csv` không lưu khuôn, và khuôn NORMALIZED cũng nhận gốc RATIO, nên không suy được khuôn từ công thức. Chạy lại 16 lượt `mcts_only` (seed 11–18, A1 và A2, IC 0.1) trong bộ nhớ, không ghi vào thư mục kết quả. Lần đầu 3/10 lượt không trùng bản gốc: `pandas.read_csv` mặc định đọc β của A1 lệch 1 chữ số cuối (0.0453125 thay vì 0.045312500000000006). Đọc bằng `float_precision='round_trip'` thì 16/16 trùng khớp.
+- Dự đoán "vị thế hằng" (như lần chạy thật) sai ở đây: các công thức RATIO được chọn NaN ở 86–98 % số nến, nên đứng ngoài phần lớn thời gian. Giá trị alpha vẫn không ảnh hưởng tới vị thế.
+
+## 2026-12-23 — MCTS không LLM bỏ khuôn RATIO
+
+11:34 → 12:58, 10 tiến trình, 80/80 lượt, 0 lượt lỗi, trung bình 10 phút mỗi lượt. β và IC của cả 80 lượt trùng bản đủ khuôn. Số: [RESULTS](../RESULTS.md#bỏ-khuôn-ratio-ở-mcts-không-llm).
+
+Dự đoán của Claude trước khi chạy ("nhiều khả năng một phần chênh lệch đến từ việc LLM tránh được khuôn hỏng") chỉ đúng ở mức nhỏ: 4 → 7, còn LLM + MCTS 19.
+
+## 2026-12-23 — đưa kết quả bổ sung vào luận văn
+
+- Codex (gpt-6.1-sol, high) viết, Claude kiểm. Claude trả lại nguyên văn câu hỏi RQ1 và mục tiêu (Codex đã viết lại sau khi có kết quả), thêm lại câu MCTS không hơn tìm ngẫu nhiên, tách slide dự phòng 2b vì tràn trang.

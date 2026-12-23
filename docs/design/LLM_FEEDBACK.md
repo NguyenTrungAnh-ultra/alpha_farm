@@ -152,6 +152,20 @@ Chạy lại đúng dòng cuối để tiếp phần dở. Chia 4 khối 10 seed
 - Tạm dừng không phải dừng sớm, miễn chưa xem tỉ lệ tìm lại. Nếu bỏ hẳn trước 240 lượt thì báo là chưa đủ, chỉ mô tả, không kiểm định.
 - Seed ngoài 11–50 chỉ thêm được nếu chốt trước khi xem tỉ lệ. `segments.json` chép sang khiến lệnh tự dừng nếu cách chia đoạn khác lần đầu.
 
+### Tách ảnh hưởng của khuôn RATIO
+
+Chốt 2026-12-23, **sau khi** đã xem kết quả 240 lượt, **trước khi** chạy phần này. Vì nghĩ ra sau nên chỉ để giải thích chênh lệch RQ1a; không thay phép kiểm định chính, không đọc p.
+
+- **Câu hỏi:** bao nhiêu phần của 19/80 so với 4/80 là do khuôn RATIO lỗi làm yếu bên MCTS không LLM?
+- **Chạy:** MCTS không LLM chỉ với khuôn NORMALIZED và BOOLEAN; A1, A2, IC 0.1, seed 11–50 = 80 lượt; cùng β, dữ liệu, tổng 100.000 vòng (mỗi khuôn 50.000 thay vì ≈ 33.333). Không mất công thức nào: NORMALIZED cũng nhận gốc RATIO. Bỏ thay vì sửa khuôn: LLM + MCTS gần như không dùng khuôn này, còn sửa thì phải chọn ngưỡng mới sau khi xem kết quả và chạy lại cả LLM + MCTS.
+- **Lệnh:** `.venv/Scripts/python.exe results/planted_rq1_noratio/run.py` (chạy lại để tiếp phần dở). Script chỉ đặt `SearchConfigs.MCTS_ONLY_TEMPLATES = ('NORMALIZED', 'BOOLEAN')` trong tiến trình con rồi gọi `RunRQ1.run_cell`.
+- **Thước đo:** tìm lại gần (|Spearman| ≥ 0.7 trong top-5) ở mốc 100.000, k/80, Wilson 95 %; chênh với 19/80 của LLM + MCTS và với 4/80 của MCTS đủ ba khuôn, Newcombe 95 %.
+- **Cách đọc:**
+  - CI của chênh LLM + MCTS trừ bản bỏ khuôn nằm trên 0: lợi thế của LLM + MCTS còn lại sau khi bỏ khuôn hỏng.
+  - CI đó chứa 0: không còn phân biệt được hai bên; phần chênh ban đầu có thể do khuôn hỏng. ⛔ "LLM không giúp".
+  - CI đó nằm dưới 0: MCTS không LLM bỏ khuôn hỏng tìm lại nhiều hơn.
+- Chạy đủ 80 lượt mới xem tỉ lệ; kết quả ra sao cũng báo.
+
 ## Ngoài phạm vi
 
 Nhiều vòng phản hồi, LLM thấy dữ liệu thô, mô hình khác 4B (hướng phát triển).

@@ -30,6 +30,51 @@ Phương pháp: [design/LLM_FEEDBACK](design/LLM_FEEDBACK.md#bài-cài-tín-hi�
 - IC 0 không tìm nhầm lần nào ở cả ba cấu hình.
 - A4 là A duy nhất nằm trong vùng của bộ blueprint ban đầu, nhưng LLM + MCTS tìm lại gần 0/10 ở IC 0.1.
 
+## Bài cài tín hiệu RQ1: chạy bổ sung 40 seed mới (A1, A2)
+
+Tiêu chí chốt trước khi chạy: [design/LLM_FEEDBACK](design/LLM_FEEDBACK.md#chạy-bổ-sung-40-seed-mới-cho-a1-và-a2). Tệp: `results/planted_rq1_ext/` (chỉ trên máy); lệnh `main.py rq1 summary --out-dir results/planted_rq1_ext`. Seed 11–50, 240/240 lượt, 100.000 vòng mỗi lượt. Phân tích **bổ sung**: kết quả chính ở mục trên giữ nguyên; A1, A2 và mốc 100.000 được chọn sau khi xem kết quả đầu, nên kết luận ở đây chỉ dựa trên seed mới. Đưa vào luận văn, trừ mục "Bỏ khuôn RATIO" (người dùng quyết 2026-12-23).
+
+**Vòng phản hồi (120 lượt LLM + MCTS):** 5/120 rơi về bộ ban đầu (`context_length` 4, `all_rejected` 1), dưới trần 12; 53/120 cần thử lại, tổng 74 lần bị cắt.
+
+**Hai câu hỏi đã hẹn trước** (tìm lại gần, |Spearman| ≥ 0.7 trong top-5, mốc 100.000):
+
+| Câu hỏi | So | Kết quả | p | Kết luận theo tiêu chí |
+|---|---|---|---|---|
+| RQ1a | LLM + MCTS với MCTS không LLM, IC 0.1, gộp A1 + A2 | 19/80 (23.8 % [15.8, 34.1]) so với 4/80 (5.0 % [2.0, 12.2]); chênh +18.8 điểm % [+8.0, +29.6] | 0.0012 (Fisher hai phía) | LLM + MCTS tìm lại nhiều hơn |
+| RQ2b, A2 | LLM + MCTS, IC 0.1 với IC 0 | 13/40 (32.5 % [20.1, 48.0]) so với 0/40 (0 % [0, 8.8]) | 0.00004, Holm 0.00008 | tìm lại được ở IC 0.1 |
+| RQ2b, A1 | như trên | 6/40 (15.0 % [7.1, 29.1]) so với 0/40 (0 % [0, 8.8]) | 0.0128, Holm 0.0128 | tìm lại được ở IC 0.1 |
+
+Khoảng trong ngoặc: Wilson 95 % cho tỉ lệ, Newcombe 95 % cho chênh lệch.
+
+**Chỉ mô tả, không đọc p:**
+
+- **Tìm lại gần theo mốc** (/40, IC 0.1; 10.000 / 25.000 / 50.000 / 75.000 / 100.000): A1 LLM + MCTS 3 / 3 / 5 / 6 / 6, MCTS không LLM 3 / 1 / 0 / 0 / 0; A2 LLM + MCTS 15 / 12 / 16 / 12 / 13, MCTS không LLM 9 / 6 / 5 / 4 / 4. Khoảng cách giãn ra theo ngân sách vì MCTS không LLM tụt dần; LLM + MCTS không tăng rõ sau vòng phản hồi (50.000 → 100.000: 21 → 19 trên 80).
+- **IC 0** (mốc 100.000, /40): LLM + MCTS 0 ở A1–A4; MCTS không LLM 0 ở A1, A3, A4 và 2 ở A2.
+- **Độ nhạy theo ngưỡng** (gộp A1 + A2, /80, LLM + MCTS / MCTS không LLM): 0.6: 34 / 11; 0.7: 19 / 4; 0.8: 10 / 3; 0.9: 5 / 3. Phần lớn lần tìm lại là công thức tương tự, không phải đúng A.
+- **Lượt cùng seed không độc lập** (A1, A2 và hai cấu hình dùng chung một hoán vị; kiểm thêm sau khi xem kết quả): so theo cặp seed, LLM + MCTS hơn ở 14 seed, bằng ở 26, kém ở 0; hoán vị dấu theo seed p ≈ 0.0001, bootstrap theo seed [+11, +28] điểm %.
+
+**Giới hạn khi đọc:**
+
+- MCTS không LLM bắt đầu từ ba khuôn trống, LLM + MCTS từ 20 blueprint viết sẵn cộng vòng phản hồi. Phép so đo cả gói, không tách được phần nào đến từ blueprint ban đầu, phần nào từ vòng phản hồi. Chỉ một bộ 20 blueprint được dùng.
+- Không chạy lại tìm ngẫu nhiên. Ở lần đầu nó tìm lại 4/20 (A1 4/10, A2 0/10) so với 7/20 của LLM + MCTS, nên chưa thể nói LLM + MCTS hơn lấy mẫu ngẫu nhiên.
+- Chỉ nói về hai tín hiệu quen thuộc, IC 0.1, chuỗi giả; không nói gì về lãi trên dữ liệu thật. Walk-forward và placebo không đổi.
+- **Khuôn RATIO lỗi làm yếu bên MCTS không LLM.** Khuôn này chỉ vào lệnh theo ngưỡng 20–80, trong khi công thức được chọn có giá trị ≤ 1, nên nó bỏ qua giá trị của alpha: vào lệnh một chiều ở số ít nến công thức tính được, đứng ngoài phần còn lại (trung vị 95 % số nến). MCTS không LLM dành 1/3 ngân sách cho khuôn này; đo lại 16 lượt (seed 11–18, IC 0.1, top-5 trùng khớp bản gốc): 31/80 công thức top-5 thuộc khuôn RATIO, có mặt ở 8/16 lượt, chiếm cả 5 chỗ ở 5/16 lượt. LLM + MCTS gần như không dùng: 0/20 blueprint ban đầu, 9/1.096 blueprint phản hồi (prompt dặn tránh gốc RATIO). Ảnh hưởng lên chênh lệch RQ1a: mục dưới.
+
+### Bỏ khuôn RATIO ở MCTS không LLM
+
+Phân tích sau khi xem kết quả, chỉ để giải thích, không đọc p; cách đọc chốt trước khi chạy: [design/LLM_FEEDBACK](design/LLM_FEEDBACK.md#tách-ảnh-hưởng-của-khuôn-ratio). Tệp: `results/planted_rq1_noratio/` (chỉ trên máy). 80 lượt, cùng seed, β, dữ liệu và tổng 100.000 vòng với bản đủ ba khuôn.
+
+| Tìm lại gần, IC 0.1, mốc 100.000 | A1 (/40) | A2 (/40) | Gộp (/80) | Wilson 95 % |
+|---|---|---|---|---|
+| LLM + MCTS | 6 | 13 | 19 (23.8 %) | [15.8, 34.1] |
+| MCTS không LLM, bỏ khuôn RATIO | 0 | 7 | 7 (8.8 %) | [4.3, 17.0] |
+| MCTS không LLM, đủ ba khuôn | 0 | 4 | 4 (5.0 %) | [2.0, 12.2] |
+
+- **LLM + MCTS trừ bản bỏ khuôn: +15.0 điểm % [+3.5, +26.3]** (Newcombe 95 %; bootstrap theo seed [+6, +25]). Khoảng nằm trên 0: lợi thế của LLM + MCTS còn lại sau khi bỏ khuôn hỏng.
+- Bản bỏ khuôn trừ bản đủ khuôn: +3.8 điểm % [−4.7, +12.5]. Ước lượng điểm: khuôn hỏng giải thích 3 trong 15 lượt chênh, nhưng khoảng rộng nên phần này chưa đo được chính xác.
+- Theo mốc (/80, 10.000 / 25.000 / 50.000 / 75.000 / 100.000): LLM + MCTS 18 / 15 / 21 / 18 / 19; bỏ khuôn 16 / 10 / 6 / 6 / 7; đủ khuôn 12 / 7 / 5 / 4 / 4. Hai bên gần nhau ở 10.000 vòng; MCTS không LLM tụt dần kể cả khi bỏ khuôn hỏng.
+- Theo ngưỡng (/80, LLM + MCTS / bỏ khuôn / đủ khuôn): 0.6: 34 / 12 / 11; 0.7: 19 / 7 / 4; 0.8: 10 / 2 / 3; 0.9: 5 / 2 / 3.
+
 ## Bài cài tín hiệu (hệ thống sinh một lần, bộ blueprint cũ)
 
 Phương pháp: [design/PLANTED_SIGNAL](design/PLANTED_SIGNAL.md). Tệp: `results/planted_window1/` (`runs.csv`, `oracle.csv`, `summary.csv`, `positions_vs_a.json`).
